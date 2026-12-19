@@ -1,0 +1,40 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Avenir Next", "Segoe UI", "Helvetica Neue", system-ui, sans-serif;
+  --color-gold: #ffd24a;
+}
+
+html, body, #root { height: 100%; margin: 0; overflow: hidden; user-select: none; }
+body { font-family: var(--font-display); color: #fff; }
+
+.glass {
+  background: linear-gradient(160deg, rgba(30, 20, 50, 0.72), rgba(10, 8, 20, 0.78));
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.text-glow { text-shadow: 0 0 18px currentColor; }
+
+.syllable {
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@keyframes pop-in {
+  0% { transform: translate(-50%, 10px) scale(0.6); opacity: 0; }
+  20% { transform: translate(-50%, 0) scale(1.15); opacity: 1; }
+  70% { transform: translate(-50%, -6px) scale(1); opacity: 1; }
+  100% { transform: translate(-50%, -24px) scale(0.95); opacity: 0; }
+}
+.verdict-pop { animation: pop-in 0.9s ease-out forwards; }
+
+@keyframes count-pulse {
+  0% { transform: scale(1.6); opacity: 0; }
+  30% { transform: scale(1); opacity: 1; }
+  100% { transform: scale(0.9); opacity: 0.2; }
+}
+.count-pulse { animation: count-pulse 1s ease-out; }
+
+input[type="range"] { accent-color: #ff4fd8; }

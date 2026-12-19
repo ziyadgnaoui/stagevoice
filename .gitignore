@@ -1,0 +1,29 @@
+# Dépendances et builds
+node_modules/
+dist/
+dist-electron/
+release/
+*.tsbuildinfo
+
+# Journaux
+*.log
+npm-debug.log*
+
+# Environnement / secrets (le projet n'en utilise pas, mais par précaution)
+.env
+.env.*
+*.pem
+*.p12
+*.pfx
+
+# Fichiers audio personnels (droits d'auteur) : ne pas les versionner
+*.mp3
+*.ogg
+/songs/
+
+# Système / éditeurs
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/

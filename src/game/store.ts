@@ -1,0 +1,137 @@
+import { create } from "zustand";
+import { DEMO_SONGS } from "../data/songs";
+import type { Song } from "../data/types";
+import type { ArtistId } from "./artists";
+import { loadLibrary, loadScores, saveLibrary, saveScores, deleteAudio, type BestScores } from "./persist";
+import type { ScoreSnapshot } from "./scoring";
+
+export type Screen = "menu" | "artist" | "song" | "calibration" | "playing" | "results";
+
+export interface Settings {
+  inputMode: "mic" | "debug";
+  micDeviceId: string;
+  gain: number;
+  noiseGateDb: number;
+  calibrated: boolean;
+  autoSing: boolean;
+  autoErrorCents: number;
+  detuneCents: number;
+  guideVolume: number;
+  musicVolume: number;
+  /** Réglage fin de la compensation de latence micro (ms), ajouté à l'estimation automatique. */
+  latencyMs: number;
+}
+
+export interface GameResult extends ScoreSnapshot {
+  songId: string;
+  artistId: ArtistId;
+  rank: string;
+  breaths: number;
+  isBest: boolean;
+  previousBest: number | null;
+  totalNotes: number;
+}
+
+const DEFAULT_SETTINGS: Settings = {
+  inputMode: "mic",
+  micDeviceId: "",
+  gain: 1.5,
+  noiseGateDb: -45,
+  calibrated: false,
+  autoSing: false,
+  autoErrorCents: 18,
+  detuneCents: 0,
+  guideVolume: 0.35,
+  musicVolume: 0.8,
+  latencyMs: 0,
+};
+
+const SETTINGS_KEY = "stagevoice.settings";
+
+function loadSettings(): Settings {
+  try {
+    return { ...DEFAULT_SETTINGS, ...(JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? "{}") as Partial<Settings>) };
+  } catch {
+    return DEFAULT_SETTINGS;
+  }
+}
+
+interface GameStore {
+  screen: Screen;
+  /** Écran où revenir après la calibration. */
+  calibrationReturn: Screen;
+  artistId: ArtistId;
+  songId: string;
+  imported: Song[];
+  bestScores: BestScores;
+  settings: Settings;
+  result: GameResult | null;
+  /** Incrémenté à chaque partie pour réinitialiser la scène. */
+  runId: number;
+
+  go(screen: Screen): void;
+  openCalibration(returnTo: Screen): void;
+  setArtist(id: ArtistId): void;
+  setSong(id: string): void;
+  updateSettings(p: Partial<Settings>): void;
+  init(): Promise<void>;
+  addSong(song: Song): Promise<void>;
+  removeSong(id: string): Promise<void>;
+  recordResult(r: Omit<GameResult, "isBest" | "previousBest">): Promise<void>;
+  startRun(): void;
+}
+
+export const allSongs = (s: Pick<GameStore, "imported">): Song[] => [...DEMO_SONGS, ...s.imported];
+
+export const useGame = create<GameStore>((set, get) => ({
+  screen: "menu",
+  calibrationReturn: "menu",
+  artistId: "pop",
+  songId: DEMO_SONGS[0].id,
+  imported: [],
+  bestScores: {},
+  settings: loadSettings(),
+  result: null,
+  runId: 0,
+
+  go: (screen) => set({ screen }),
+  openCalibration: (returnTo) => set({ screen: "calibration", calibrationReturn: returnTo }),
+  setArtist: (artistId) => set({ artistId }),
+  setSong: (songId) => set({ songId }),
+  updateSettings: (p) => {
+    const settings = { ...get().settings, ...p };
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    set({ settings });
+  },
+  init: async () => {
+    const [imported, bestScores] = await Promise.all([loadLibrary(), loadScores()]);
+    set({ imported, bestScores });
+  },
+  addSong: async (song) => {
+    const imported = [...get().imported.filter((s) => s.id !== song.id), song];
+    set({ imported, songId: song.id });
+    await saveLibrary(imported);
+  },
+  removeSong: async (id) => {
+    const song = get().imported.find((s) => s.id === id);
+    const imported = get().imported.filter((s) => s.id !== id);
+    set({ imported, songId: get().songId === id ? DEMO_SONGS[0].id : get().songId });
+    await saveLibrary(imported);
+    if (song?.audioFile) await deleteAudio(song.audioFile).catch(() => undefined);
+  },
+  recordResult: async (r) => {
+    const prev = get().bestScores[r.songId];
+    const isBest = !prev || r.score > prev.score;
+    const result: GameResult = { ...r, isBest, previousBest: prev?.score ?? null };
+    if (isBest) {
+      const bestScores = {
+        ...get().bestScores,
+        [r.songId]: { score: r.score, accuracy: r.accuracy, rank: r.rank, artistId: r.artistId, date: new Date().toISOString() },
+      };
+      set({ bestScores });
+      await saveScores(bestScores);
+    }
+    set({ result, screen: "results" });
+  },
+  startRun: () => set({ runId: get().runId + 1, screen: "playing", result: null }),
+}));
