@@ -143,6 +143,13 @@ Limites : sur un morceau du commerce mixé, les chœurs, le rap très rapide ou 
 
 Donnez ensuite le morceau complet **et** `vocals.wav` au Studio : la mélodie est lue sur la voix seule, la musique du jeu reste le morceau complet.
 
+**Recette pour un morceau de rap du commerce** (un titre que vous possédez) :
+
+1. Le MP3 du morceau et, si possible, sa voix isolée (ci-dessus).
+2. Ses paroles synchronisées `.lrc` (beaucoup d'applications de paroles et de lecteurs de musique en proposent ; le texte simple marche aussi, en un peu moins précis).
+3. Studio → morceau + voix isolée → style **🎙️ Rap** → « 📄 Ouvrir un fichier .lrc ou .txt » → **Analyser le morceau**.
+4. Dans l'éditeur, passez en revue les notes douteuses (touche D), puis **Chanter maintenant ★**.
+
 **Comment ça marche** : spectrogramme (FFT 2048 points, 22 050 Hz), extraction du centre stéréo (là où se trouve la voix), séparation harmonique/percussive (filtres médians), saillance par sommation d'harmoniques, suivi de mélodie par programmation dynamique (Viterbi), détection voix/silence (énergie, dominance, formants 1–4 kHz, seuil d'Otsu), segmentation en notes, correction d'octave, estimation de l'accord et de la tonalité (profils de Krumhansl), tempo par autocorrélation des attaques + suivi de battue, quantification légère, syllabation française et alignement paroles/notes par programmation dynamique.
 
 ## Après la chanson : profil vocal, réécoute et carte de concert
