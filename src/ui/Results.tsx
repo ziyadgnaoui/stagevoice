@@ -3,6 +3,7 @@ import { noteName } from "../audio/pitchMath";
 import { takeExtension, useTake } from "../audio/take";
 import { isSingable, type Song } from "../data/types";
 import { artistById } from "../game/artists";
+import { DUEL_COLORS, type DuelResult } from "../game/duel";
 import type { VocalProfile } from "../game/performance";
 import { useTrophies } from "../game/progress";
 import { allSongs, useGame, type GameResult } from "../game/store";
@@ -54,7 +55,9 @@ export function Results() {
             </div>
             <div>
               <div className="font-mono text-5xl font-black tabular-nums">{shown.toLocaleString("fr-FR")}</div>
-              {r.isBest ? (
+              {r.duel ? (
+                <div className="mt-1 text-white/60">Score d'équipe du duel (hors records)</div>
+              ) : r.isBest ? (
                 <div className="mt-1 font-bold text-gold">
                   ★ Nouveau record ! {r.previousBest !== null && <span className="font-normal text-white/60">(ancien : {r.previousBest.toLocaleString("fr-FR")})</span>}
                 </div>
@@ -75,7 +78,7 @@ export function Results() {
               {stat("Notes", r.totalNotes)}
             </div>
           </div>
-          {r.profile && <ProfilePanel profile={r.profile} previous={r.previousAttempt?.axes} />}
+          {r.duel ? <DuelPanel duel={r.duel} /> : r.profile && <ProfilePanel profile={r.profile} previous={r.previousAttempt?.axes} />}
         </div>
         {r.trace && r.trace.length > 10 && <PerformanceGraph song={song} result={r} />}
         <div className="flex flex-wrap justify-end gap-3">
@@ -87,6 +90,51 @@ export function Results() {
           <Button onClick={() => store.startRun()}>Rejouer</Button>
         </div>
       </Panel>
+    </div>
+  );
+}
+
+function DuelPanel({ duel }: { duel: DuelResult }) {
+  const w = duel.winner;
+  const winner = w === 0 || w === 1 ? duel.players[w] : null;
+  const gap = Math.abs(duel.players[0].score - duel.players[1].score);
+  return (
+    <div className="rounded-2xl bg-white/[0.04] p-4" data-testid="duel-result">
+      <div className="text-xs font-bold uppercase tracking-[0.3em] text-fuchsia-300/80">Duel</div>
+      <div className="mt-1 text-3xl font-black">{winner ? `👑 ${winner.name} gagne le duel !` : "Égalité parfaite !"}</div>
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        {duel.players.map((p, k) => (
+          <div
+            key={p.name + k}
+            className="rounded-xl p-3"
+            style={{ background: `${DUEL_COLORS[k]}1f`, boxShadow: winner === p ? `0 0 0 2px ${DUEL_COLORS[k]}` : undefined }}
+          >
+            <div className="flex items-center gap-2">
+              <span className="h-3 w-3 shrink-0 rounded-full" style={{ background: DUEL_COLORS[k] }} />
+              <span className="truncate text-lg font-black">{p.name}</span>
+              {winner === p && <span>👑</span>}
+            </div>
+            <div className="mt-1 font-mono text-3xl font-black tabular-nums">{p.score.toLocaleString("fr-FR")}</div>
+            <div className="mt-2 grid grid-cols-3 gap-1 text-center text-xs">
+              <div>
+                <div className="text-white/50">Justesse</div>
+                <div className="text-base font-black">{Math.round(p.accuracy)} %</div>
+              </div>
+              <div>
+                <div className="text-white/50">Parfait</div>
+                <div className="text-base font-black text-gold">{p.perfect}</div>
+              </div>
+              <div>
+                <div className="text-white/50">Raté</div>
+                <div className="text-base font-black text-rose-300">{p.miss}</div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-3 text-sm text-white/55">
+        {w < 0 ? "Impossible de vous départager : une revanche s'impose !" : `Écart : ${gap.toLocaleString("fr-FR")} points. Revanche ? Inversez vos noms pour échanger les lignes.`}
+      </div>
     </div>
   );
 }

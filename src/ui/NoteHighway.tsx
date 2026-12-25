@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { DUEL_COLORS } from "../game/duel";
 import type { Grade } from "../audio/pitchMath";
 import { isSingable, type Song } from "../data/types";
 import { live } from "../game/live";
@@ -28,7 +29,7 @@ interface Spark {
  * la ligne verticale est « maintenant », la trace lumineuse est la voix du joueur.
  * La hauteur chantée est ramenée à l'octave de la note visée (le jeu note modulo l'octave).
  */
-export function NoteHighway({ song, verdicts }: { song: Song; verdicts: Map<number, Grade> }) {
+export function NoteHighway({ song, verdicts, parts }: { song: Song; verdicts: Map<number, Grade>; parts?: Int8Array | null }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = ref.current!;
@@ -116,13 +117,17 @@ export function NoteHighway({ song, verdicts }: { song: Song; verdicts: Map<numb
           if (golden) {
             g.addColorStop(0, "#fff3b0");
             g.addColorStop(1, "#f0a91a");
+          } else if (parts && parts[i] >= 0) {
+            // Duel : chaque joueur a sa couleur.
+            g.addColorStop(0, "rgba(255,255,255,0.95)");
+            g.addColorStop(1, DUEL_COLORS[parts[i]]);
           } else {
             g.addColorStop(0, "rgba(255,255,255,0.95)");
             g.addColorStop(1, "rgba(196,132,252,0.95)");
           }
           ctx.fillStyle = g;
           if (golden || isNow) {
-            ctx.shadowColor = golden ? "#ffd24a" : "#e879f9";
+            ctx.shadowColor = golden ? "#ffd24a" : parts && parts[i] >= 0 ? DUEL_COLORS[parts[i]] : "#e879f9";
             ctx.shadowBlur = isNow ? 22 : 12;
           }
         }
@@ -205,7 +210,7 @@ export function NoteHighway({ song, verdicts }: { song: Song; verdicts: Map<numb
     };
     raf = requestAnimationFrame(loop);
     return () => cancelAnimationFrame(raf);
-  }, [song, verdicts]);
+  }, [song, verdicts, parts]);
 
   return (
     <div className="pointer-events-none absolute left-1/2 top-4 h-[21vh] w-[min(56vw,1000px)] -translate-x-1/2 overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-b from-black/55 via-black/35 to-black/55 shadow-[0_0_40px_rgba(168,85,247,0.25)] backdrop-blur-[2px]">

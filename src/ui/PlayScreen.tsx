@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { estimatedLatency } from "../audio/latency";
 import { decodeAudio } from "../audio/player";
 import type { Grade } from "../audio/pitchMath";
@@ -7,9 +7,11 @@ import { live } from "../game/live";
 import { readAudio } from "../game/persist";
 import { computeProfile } from "../game/performance";
 import { rankFor } from "../game/scoring";
+import { cleanName, DUEL_COLORS, DuelTally, duelParts } from "../game/duel";
 import { GameSession } from "../game/session";
 import { allSongs, useGame } from "../game/store";
-import { isSingable } from "../data/types";
+import { buildLyricLines } from "../data/lyrics";
+import { isSingable, type Song } from "../data/types";
 import { Button, Panel, Slider, formatTime, useFrameValue } from "./common";
 import { Lyrics } from "./Lyrics";
 import { NoteHighway } from "./NoteHighway";
@@ -41,6 +43,14 @@ export function PlayScreen() {
   const [debugOpen, setDebugOpen] = useState(store.settings.inputMode === "debug");
   const [status, setStatus] = useState<string | null>("Chargement…");
   const [micError, setMicError] = useState<string | null>(null);
+  // Duel à deux : fixé au lancement de la partie.
+  const [duel] = useState(() => {
+    const s = useGame.getState().settings;
+    if (!s.duel) return null;
+    const names: [string, string] = [cleanName(s.duelNames[0], "Joueur 1"), cleanName(s.duelNames[1], "Joueur 2")];
+    return new DuelTally(song, duelParts(song), names);
+  });
+  const [duelScores, setDuelScores] = useState<[number, number]>([0, 0]);
 
   // Démarrage de la partie
   useEffect(() => {
@@ -84,6 +94,10 @@ export function PlayScreen() {
         voiceNode: useGame.getState().settings.inputMode === "mic" ? mic.output : null,
         onVerdict: (v, golden) => {
           verdicts.current.set(v.noteIdx, v.grade);
+          if (duel) {
+            duel.add(v);
+            setDuelScores(duel.scores());
+          }
           const id = performance.now() + Math.random();
           setPopups([{ id, grade: v.grade, golden, points: Math.round(v.points) }]);
           window.setTimeout(() => setPopups((p) => p.filter((x) => x.id !== id)), 900);
@@ -105,6 +119,7 @@ export function PlayScreen() {
             totalNotes: song.notes.filter(isSingable).length,
             profile,
             trace,
+            ...(duel ? { duel: duel.result() } : {}),
           });
         },
       });
@@ -152,11 +167,11 @@ export function PlayScreen() {
 
   return (
     <div className="absolute inset-0">
-      <TopBar title={song.title} artist={song.artist} />
-      <NoteHighway song={song} verdicts={verdicts.current} />
+      <TopBar title={song.title} artist={song.artist} duel={duel ? { names: duel.names, scores: duelScores, song } : null} />
+      <NoteHighway song={song} verdicts={verdicts.current} parts={duel?.parts} />
       <HypeMeter />
       <PitchBar />
-      <Lyrics song={song} verdicts={verdicts.current} />
+      <Lyrics song={song} verdicts={verdicts.current} duelNames={duel?.names} />
       <Countdown />
 
       <div className="pointer-events-none absolute left-1/2 top-[27%]">
@@ -212,7 +227,16 @@ export function PlayScreen() {
   );
 }
 
-function TopBar({ title, artist }: { title: string; artist: string }) {
+function TopBar({
+  title,
+  artist,
+  duel,
+}: {
+  title: string;
+  artist: string;
+  duel: { names: [string, string]; scores: [number, number]; song: Song } | null;
+}) {
+  const lines = useMemo(() => (duel ? buildLyricLines(duel.song) : []), [duel?.song]);
   const v = useFrameValue(() => ({
     score: Math.round(live.score),
     combo: live.combo,
@@ -226,7 +250,11 @@ function TopBar({ title, artist }: { title: string; artist: string }) {
         <div className="h-full bg-gradient-to-r from-fuchsia-500 to-cyan-400" style={{ width: `${Math.max(0, Math.min(100, (v.t / Math.max(1, v.d)) * 100))}%` }} />
       </div>
       <div className="absolute left-8 top-6">
-        <div className="font-mono text-5xl font-black tabular-nums text-glow">{v.score.toLocaleString("fr-FR")}</div>
+        {duel ? (
+          <DuelScoreboard names={duel.names} scores={duel.scores} singer={singerAt(lines, v.t)} />
+        ) : (
+          <div className="font-mono text-5xl font-black tabular-nums text-glow">{v.score.toLocaleString("fr-FR")}</div>
+        )}
         <div className="mt-1 flex items-center gap-3">
           <span className={`rounded-md px-2 py-0.5 text-lg font-black ${v.mult === 4 ? "bg-gold text-black" : v.mult === 2 ? "bg-cyan-300 text-black" : "bg-white/10 text-white/70"}`}>x{v.mult}</span>
           <span className="text-lg font-bold text-white/80">{v.combo > 1 ? `Combo ${v.combo}` : ""}</span>
@@ -238,6 +266,31 @@ function TopBar({ title, artist }: { title: string; artist: string }) {
         <div className="font-mono text-xs text-white/40">{formatTime(Math.max(0, v.t))} / {formatTime(v.d)}</div>
       </div>
     </>
+  );
+}
+
+/** Joueur de la ligne en cours (même règle que l'affichage des paroles), -1 avant la première ligne. */
+function singerAt(lines: { end: number }[], t: number): number {
+  const idx = lines.findIndex((l) => l.end + 0.3 > t);
+  return idx < 0 ? -1 : idx % 2;
+}
+
+function DuelScoreboard({ names, scores, singer }: { names: [string, string]; scores: [number, number]; singer: number }) {
+  return (
+    <div className="space-y-1" data-testid="duel-scores">
+      {[0, 1].map((k) => (
+        <div
+          key={k}
+          className={`flex items-center gap-3 rounded-xl px-3 py-1 transition ${singer === k ? "bg-white/15" : "opacity-70"}`}
+          style={singer === k ? { boxShadow: `0 0 18px ${DUEL_COLORS[k]}88` } : undefined}
+        >
+          <span className="h-3 w-3 rounded-full" style={{ background: DUEL_COLORS[k] }} />
+          <span className="w-28 truncate text-lg font-black">{names[k]}</span>
+          <span className="font-mono text-2xl font-black tabular-nums">{scores[k].toLocaleString("fr-FR")}</span>
+          {singer === k && <span className="text-sm">🎤</span>}
+        </div>
+      ))}
+    </div>
   );
 }
 

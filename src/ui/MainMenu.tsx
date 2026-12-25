@@ -31,6 +31,7 @@ function WhatsNew({ onStudio, onCalibrate }: { onStudio: () => void; onCalibrate
     { icon: "◉", title: "Profil vocal", text: "Radar de tes qualités, tessiture, type de voix et conseils après chaque chanson." },
     { icon: "▶", title: "Réécoute et carte de concert", text: "Réécoute ta prestation (musique + voix) et partage une image de ta scène et de ton score." },
     { icon: "⏱", title: "Test de latence", text: "8 clics pour caler ta voix pile sur la musique, même en Bluetooth.", action: onCalibrate, cta: "Régler" },
+    { icon: "⚔", title: "Duel à deux", text: "Une ligne chacun son tour au même micro : qui sera couronné ?" },
     { icon: "🔥", title: "Nouvelle scène", text: "Piste de notes, flammes, lasers, confettis et instruments sur scène." },
   ];
   return (

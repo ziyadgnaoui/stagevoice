@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ArtistId } from "../src/game/artists";
-import type { Attempt } from "../src/game/progress";
+import type { Attempt, TrophyContext } from "../src/game/progress";
 
 // localStorage minimal en mémoire (les tests tournent sous Node).
 const mem = new Map<string, string>();
@@ -46,7 +46,7 @@ describe("progression et trophées", () => {
   });
 
   it("débloque une seule fois une première partie modeste", () => {
-    const ctx = {
+    const ctx: TrophyContext = {
       snapshot: {
         score: 900,
         baseScore: 900,
@@ -82,7 +82,7 @@ describe("progression et trophées", () => {
       { date: "d", score: 1, accuracy: 1, artistId: "electro" },
       { date: "d", score: 1, accuracy: 1, artistId: "folk" },
     ];
-    const won = useTrophies.getState().evaluate({
+    const ctx: TrophyContext = {
       snapshot: {
         score: 9e4,
         baseScore: 9e4,
@@ -101,10 +101,13 @@ describe("progression et trophées", () => {
       songId: DEMO_SONGS[0].id,
       improvedBest: true,
       history,
-    });
-    const automatic = TROPHIES.filter((t) => t.check).map((t) => t.id);
+    };
+    const won = useTrophies.getState().evaluate(ctx);
+    // Tous les trophées automatiques, sauf celui du duel qui demande une partie à deux.
+    const automatic = TROPHIES.filter((t) => t.check && t.id !== "duel").map((t) => t.id);
     expect(won.sort()).toEqual(automatic.sort());
     expect(useTrophies.getState().fresh.length).toBe(automatic.length);
+    expect(useTrophies.getState().evaluate({ ...ctx, duel: true })).toEqual(["duel"]);
   });
 
   it("débloque les trophées liés aux événements (Studio, réécoute…)", () => {

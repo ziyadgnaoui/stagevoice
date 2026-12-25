@@ -10,7 +10,8 @@ Jeu de karaoké 3D pour ordinateur : choisissez un artiste et une chanson, chant
 - 📸 **Carte de concert** : une image à partager avec une photo de votre scène 3D, votre score, votre rang et votre profil vocal.
 - ⏱️ **Test de latence automatique** : quelques clics suffisent pour caler parfaitement la voix sur la musique, même avec un casque Bluetooth.
 - 🏟️ **Le public chante avec vous** : quand la salle est chaude, la foule reprend le refrain (chœur synthétique qui suit la mélodie).
-- 🏆 **Progression et trophées** : chaque partie est comparée à la précédente (score et radar), et 15 trophées récompensent la justesse, le souffle, les combos… et la découverte du Studio.
+- ⚔️ **Duel à deux** au même micro : une ligne de paroles chacun son tour, scores séparés, vainqueur couronné.
+- 🏆 **Progression et trophées** : chaque partie est comparée à la précédente (score et radar), et 16 trophées récompensent la justesse, le souffle, les combos… et la découverte du Studio.
 
 **Stack** : Electron · Vite · React 19 · TypeScript · Three.js (@react-three/fiber + drei) · Tailwind CSS v4 · Web Audio API (détection de hauteur YIN) · zustand.
 
@@ -44,7 +45,9 @@ Autres commandes :
 1. **Jouer** → choisir un des 5 artistes (← → puis Entrée).
 2. Choisir une chanson (↑ ↓). La première fois en mode micro, la **calibration** s'ouvre : périphérique, gain, seuil de bruit (bouton « Mesurer le bruit » : restez silencieux 2 s) et **synchronisation** (bouton « Mesurer la latence », voir plus bas).
 3. Chantez ! La **piste de notes** en haut de l'écran montre les notes à venir, votre voix y laisse une trace colorée selon la justesse. **Échap** = pause, **F2** = panneau du mode sans micro.
-4. À la fin : score, rang, **profil vocal**, courbe de toute la chanson et **réécoute** de votre prestation.
+4. À la fin : score, rang, **profil vocal**, courbe de toute la chanson, **réécoute** de votre prestation et **carte de concert** à partager.
+
+**⚔️ Duel à deux** : dans la sélection des chansons, cochez « Duel à deux » et entrez vos noms. Vous chantez une ligne de paroles chacun votre tour au même micro : le nom (et la couleur) de celui qui chante s'affiche au-dessus des paroles, les notes de chacun ont sa couleur et deux tableaux de score avancent en parallèle. L'écran de fin couronne le vainqueur (points, justesse, notes parfaites et ratées de chacun). Un duel ne compte ni pour les records ni pour la progression individuelle.
 
 ### Synchronisation voix / musique (latence)
 
@@ -137,7 +140,7 @@ Donnez ensuite le morceau complet **et** `vocals.wav` au Studio : la mélodie es
 
 - **Profil vocal** : *Justesse* (part du temps à moins de 50 cents de la note), *Stabilité* (dérive sur les notes tenues), *Rythme* (attaques à ±100 ms), *Souffle* (respirations dans les silences), *Endurance* (fin de chanson comparée au début), *Expressivité* (vibrato détecté). S'y ajoutent la tessiture chantée, un type de voix estimé (basse → soprano), le biais de justesse moyen, l'avance ou le retard des attaques et jusqu'à trois conseils concrets.
 - **Progression** : à partir de la deuxième partie sur une chanson, le radar montre en pointillés la partie précédente et l'écart sur chaque axe ; le score est comparé lui aussi.
-- **Trophées** (menu → 🏆) : 15 trophées, de « Premier concert » à « Rang S » en passant par « Maîtrise du souffle », « Vibrato », « Compositeur » (Studio) ou « Pile à l'heure » (test de latence). Les trophées de performance ne sont pas attribués quand la voix simulée chante à votre place.
+- **Trophées** (menu → 🏆) : 16 trophées, de « Premier concert » à « Rang S » en passant par « Maîtrise du souffle », « Vibrato », « Compositeur » (Studio), « Pile à l'heure » (test de latence) ou « Duel au sommet ». Les trophées de performance ne sont pas attribués quand la voix simulée chante à votre place.
 - **Ta prestation** : toute la chanson d'un coup d'œil, notes visées en gris et voix chantée colorée par verdict.
 - **Réécoute** (en mode micro) : « ▶ Réécouter ma prestation » rejoue la musique avec votre voix, une tête de lecture parcourt la courbe et un clic sur la courbe saute au passage. « ⬇ Télécharger » enregistre le fichier (`.webm`). L'enregistrement reste en mémoire et disparaît à la partie suivante : rien n'est conservé ni envoyé sans votre action.
 - **Carte de concert** : « 📸 Carte de concert » crée une image à partager (1080 × 1350, format des réseaux sociaux) avec une photo de votre scène 3D, le score, le rang, les statistiques, le radar du profil vocal et les trophées gagnés. Elle est dessinée sur votre machine et téléchargée en `.png`.
@@ -215,8 +218,8 @@ Choix techniques :
 
 ## Tests
 
-- **Unitaires** (`npm test`, Vitest, 82 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
-- **De bout en bout** (`npm run test:e2e`, Playwright) : le jeu compilé est piloté dans Chrome avec un **micro simulé** (fichier WAV) : menu, partie sans micro avec pause, partie complète au micro jusqu'aux résultats avec réécoute, téléchargement et carte de concert, Studio (audio → partition → export UltraStar vérifié note à note → partie), mode Rap, dictée vocale et calibration. Chrome ou Edge doit être installé (`PW_CHANNEL=msedge` pour Edge).
+- **Unitaires** (`npm test`, Vitest, 85 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
+- **De bout en bout** (`npm run test:e2e`, Playwright) : le jeu compilé est piloté dans Chrome avec un **micro simulé** (fichier WAV) : menu, partie sans micro avec pause, partie complète au micro jusqu'aux résultats avec réécoute, téléchargement et carte de concert, duel à deux, Studio (audio → partition → export UltraStar vérifié note à note → partie), mode Rap, dictée vocale et calibration. Chrome ou Edge doit être installé (`PW_CHANNEL=msedge` pour Edge).
 - **CI GitHub Actions** : typecheck, tests unitaires, builds, audit des dépendances et tests de bout en bout à chaque pull request.
 
 ## Chansons de démo (paroles et mélodies originales)

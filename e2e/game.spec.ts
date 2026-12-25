@@ -8,8 +8,8 @@ test("le menu s'affiche avec la scène 3D", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Jouer", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Studio/ })).toBeVisible();
   await expect(page.locator("canvas").first()).toBeVisible();
-  await page.getByRole("button", { name: /Trophées 0\/15/ }).click();
-  await expect(page.getByText("0 / 15 débloqués")).toBeVisible();
+  await page.getByRole("button", { name: /Trophées 0\/16/ }).click();
+  await expect(page.getByText("0 / 16 débloqués")).toBeVisible();
   await page.getByRole("button", { name: "Fermer" }).click();
   expect(errors).toEqual([]);
 });
@@ -28,6 +28,32 @@ test("une partie sans micro (chant auto) fait monter le score, pause comprise", 
   await expect(page.getByRole("button", { name: "Reprendre" })).toBeVisible();
   await page.getByRole("button", { name: "Quitter la chanson" }).click();
   await expect(page.getByRole("button", { name: /Chanter « / })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("duel à deux : chacun sa ligne, scores séparés", async ({ page }) => {
+  const errors = collectErrors(page);
+  await withSettings(page, { inputMode: "debug", autoSing: true, autoErrorCents: 10 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "Jouer", exact: true }).click();
+  await page.getByRole("button", { name: /Nova/ }).click();
+  await page.getByRole("button", { name: /Choisir la chanson/ }).click();
+  await page.getByText("Néon Cascade", { exact: true }).first().click();
+  await page.getByLabel(/Duel à deux/).check();
+  await page.getByLabel("Nom du joueur 1").fill("Léa");
+  await page.getByLabel("Nom du joueur 2").fill("Max");
+  await page.getByRole("button", { name: /Chanter « Néon Cascade »/ }).click();
+
+  const singer = page.getByTestId("duel-singer");
+  await expect(singer).toHaveText(/Léa/, { timeout: 30_000 });
+  await expect(page.getByTestId("duel-scores")).toContainText("Léa");
+  await expect(page.getByTestId("duel-scores")).toContainText("Max");
+  // La deuxième ligne revient à Max, et Léa a marqué des points sur la sienne.
+  await expect(singer).toHaveText(/Max/, { timeout: 30_000 });
+  const lea = page.getByTestId("duel-scores").locator("div").first();
+  expect(Number((await lea.innerText()).replace(/\D/g, ""))).toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Quitter la chanson" }).click();
   expect(errors).toEqual([]);
 });
 

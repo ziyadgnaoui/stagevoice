@@ -2,15 +2,57 @@ import { useEffect, useRef, useState } from "react";
 import { parseSongJson, parseUltraStar } from "../data/parsers";
 import { DEMO_SONGS } from "../data/songs";
 import { songDuration, type Song } from "../data/types";
+import { DUEL_COLORS } from "../game/duel";
 import { storeAudio } from "../game/persist";
 import { allSongs, useGame } from "../game/store";
 import { openSongInStudio } from "./studio/Studio";
 import { Button, DIFFICULTY_COLOR, DIFFICULTY_LABEL, Panel, ScreenTitle, formatTime } from "./common";
 
+/** Duel à deux au même micro : une ligne de paroles chacun son tour. */
+function DuelSetup({
+  enabled,
+  names,
+  onToggle,
+  onNames,
+}: {
+  enabled: boolean;
+  names: [string, string];
+  onToggle: (v: boolean) => void;
+  onNames: (n: [string, string]) => void;
+}) {
+  return (
+    <div className={`mt-4 rounded-xl border px-3 py-2 ${enabled ? "border-fuchsia-400/50 bg-fuchsia-500/10" : "border-white/10 bg-white/5"}`}>
+      <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+        <input type="checkbox" checked={enabled} onChange={(e) => onToggle(e.target.checked)} />
+        ⚔️ Duel à deux <span className="font-normal text-white/55">(une ligne chacun son tour, au même micro)</span>
+      </label>
+      {enabled && (
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {[0, 1].map((k) => (
+            <input
+              key={k}
+              aria-label={`Nom du joueur ${k + 1}`}
+              className="rounded-lg border bg-black/40 px-2 py-1 text-sm outline-none"
+              style={{ borderColor: DUEL_COLORS[k] }}
+              maxLength={16}
+              value={names[k]}
+              onChange={(e) => {
+                const n: [string, string] = [names[0], names[1]];
+                n[k] = e.target.value;
+                onNames(n);
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function SongSelect() {
   const state = useGame();
   const songs = allSongs(state);
-  const { songId, setSong, go, bestScores, settings, startRun, openCalibration, removeSong } = state;
+  const { songId, setSong, go, bestScores, settings, startRun, openCalibration, removeSong, updateSettings } = state;
   const [importOpen, setImportOpen] = useState(false);
   const [studioMsg, setStudioMsg] = useState<string | null>(null);
   const selected = songs.find((s) => s.id === songId) ?? songs[0];
@@ -32,7 +74,7 @@ export function SongSelect() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (importOpen) return;
+      if (importOpen || (e.target as HTMLElement | null)?.tagName === "INPUT") return;
       const list = allSongs(useGame.getState());
       const i = list.findIndex((s) => s.id === useGame.getState().songId);
       if (e.key === "ArrowDown") setSong(list[(i + 1) % list.length].id);
@@ -60,7 +102,13 @@ export function SongSelect() {
             />
           ))}
         </div>
-        <div className="mt-4 flex flex-wrap gap-3">
+        <DuelSetup
+          enabled={settings.duel}
+          names={settings.duelNames}
+          onToggle={(duel) => updateSettings({ duel })}
+          onNames={(duelNames) => updateSettings({ duelNames })}
+        />
+        <div className="mt-3 flex flex-wrap gap-3">
           <Button variant="ghost" onClick={() => go("artist")}>← Artiste</Button>
           <Button variant="ghost" onClick={() => setImportOpen(true)}>Importer…</Button>
           <Button variant="ghost" onClick={() => go("studio")}>✦ Créer depuis un MP3</Button>

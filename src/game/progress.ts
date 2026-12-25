@@ -67,6 +67,8 @@ export interface TrophyContext {
   songId: string;
   improvedBest: boolean;
   history: Record<string, Attempt[]>;
+  /** Partie jouée en duel à deux. */
+  duel?: boolean;
 }
 
 export interface Trophy {
@@ -108,6 +110,7 @@ export const TROPHIES: Trophy[] = [
   { id: "dictation", icon: "🎙️", title: "Dictée", text: "Écrire des notes en chantant (dictée vocale du Studio)." },
   { id: "sound-engineer", icon: "🎧", title: "Ingé son", text: "Réécouter sa prestation." },
   { id: "on-time", icon: "⏱️", title: "Pile à l'heure", text: "Mesurer sa latence dans la calibration." },
+  { id: "duel", icon: "⚔️", title: "Duel au sommet", text: "Finir une chanson en duel à deux.", check: (c) => !!c.duel },
 ];
 
 interface TrophyState {

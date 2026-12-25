@@ -24,6 +24,8 @@ export interface CardData {
   profile?: VocalProfile;
   trophies: { icon: string; title: string }[];
   date: Date;
+  /** Duel à deux : les deux joueurs (nom, points, justesse) et le gagnant (-1 = égalité). */
+  duel?: { players: { name: string; score: number; accuracy: number }[]; winner: number };
   /** Image de la scène 3D (canvas WebGL), facultative. */
   scene?: CanvasImageSource | null;
   sceneSize?: { width: number; height: number };
@@ -182,7 +184,15 @@ export function drawScoreCard(canvas: HTMLCanvasElement, d: CardData): void {
   c.textAlign = "left";
   c.font = `600 26px ${FONT}`;
   c.fillStyle = alpha(colA, 1);
-  c.fillText(`EN CONCERT AVEC ${d.artist.name.toUpperCase()} · ${d.artist.genre.toUpperCase()}`, X, 500);
+  c.fillText(
+    fitText(
+      (s) => c.measureText(s).width,
+      `${d.duel ? "⚔ DUEL · " : ""}EN CONCERT AVEC ${d.artist.name.toUpperCase()} · ${d.artist.genre.toUpperCase()}`,
+      W,
+    ),
+    X,
+    500,
+  );
   c.font = `900 72px ${FONT}`;
   c.fillStyle = "#ffffff";
   c.fillText(fitText((s) => c.measureText(s).width, d.songTitle, W), X, 580);
@@ -196,7 +206,7 @@ export function drawScoreCard(canvas: HTMLCanvasElement, d: CardData): void {
   c.fillText(d.score.toLocaleString("fr-FR"), X - 4, 770);
   c.font = `700 30px ${FONT}`;
   c.fillStyle = d.isBest ? "#ffd24a" : "rgba(255,255,255,0.55)";
-  c.fillText(d.isBest ? "★ NOUVEAU RECORD" : "POINTS", X, 815);
+  c.fillText(d.duel ? "SCORE D'ÉQUIPE" : d.isBest ? "★ NOUVEAU RECORD" : "POINTS", X, 815);
   c.textAlign = "right";
   c.font = `900 260px ${FONT}`;
   c.fillStyle = rankColor;
@@ -227,9 +237,10 @@ export function drawScoreCard(canvas: HTMLCanvasElement, d: CardData): void {
     c.fillText(value, x + 24, 940);
   });
 
-  // Profil vocal
+  // Profil vocal (ou duel)
   const p = d.profile;
-  if (p && p.axes.length >= 3) {
+  if (d.duel) drawDuel(c, d.duel, X, 1000, W);
+  else if (p && p.axes.length >= 3) {
     drawRadar(c, p.axes, X + 200, 1140, 100, d.artist.aura);
     const tx = X + 460;
     c.textAlign = "left";
@@ -270,6 +281,43 @@ export function drawScoreCard(canvas: HTMLCanvasElement, d: CardData): void {
   bar.addColorStop(1, colB);
   c.fillStyle = bar;
   c.fillRect(0, CARD_H - 10, CARD_W, 10);
+}
+
+const DUEL_COLORS = ["#ff4fd8", "#33e6ff"];
+
+function drawDuel(c: CanvasRenderingContext2D, duel: NonNullable<CardData["duel"]>, x: number, y: number, w: number) {
+  c.textAlign = "left";
+  c.textBaseline = "alphabetic";
+  c.font = `700 22px ${FONT}`;
+  c.fillStyle = "rgba(255,255,255,0.6)";
+  c.fillText(duel.winner < 0 ? "DUEL · ÉGALITÉ PARFAITE" : `DUEL · VICTOIRE DE ${duel.players[duel.winner].name.toUpperCase()}`, x, y + 22);
+  const bw = (w - 20) / 2;
+  duel.players.slice(0, 2).forEach((pl, k) => {
+    const bx = x + k * (bw + 20);
+    const by = y + 44;
+    const color = DUEL_COLORS[k];
+    roundRect(c, bx, by, bw, 210, 24);
+    c.fillStyle = alpha(color, 0.14);
+    c.fill();
+    if (duel.winner === k) {
+      c.lineWidth = 4;
+      c.strokeStyle = color;
+      c.shadowColor = color;
+      c.shadowBlur = 20;
+      c.stroke();
+      c.shadowBlur = 0;
+    }
+    c.font = `800 40px ${FONT}`;
+    c.fillStyle = "#ffffff";
+    const crown = duel.winner === k ? " 👑" : "";
+    c.fillText(fitText((s) => c.measureText(s).width, pl.name, bw - 90) + crown, bx + 28, by + 62);
+    c.font = `900 72px ${FONT}`;
+    c.fillStyle = color;
+    c.fillText(pl.score.toLocaleString("fr-FR"), bx + 26, by + 142);
+    c.font = `600 26px ${FONT}`;
+    c.fillStyle = "rgba(255,255,255,0.7)";
+    c.fillText(`Justesse ${Math.round(pl.accuracy)} %`, bx + 28, by + 186);
+  });
 }
 
 function drawTrophies(c: CanvasRenderingContext2D, trophies: CardData["trophies"], x: number, y: number, maxW: number, rows: number) {

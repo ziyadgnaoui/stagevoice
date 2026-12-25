@@ -11,8 +11,9 @@
 - **Test de latence automatique** dans la calibration (clics joués et réécoutés par le micro, ou tapés dans les mains au casque).
 - **Mode Rap** dans le Studio : la voix est découpée en syllabes d'après son énergie, et chaque syllabe est jugée sur le rythme (le *flow*) plutôt que sur la hauteur. 90 à 100 % des syllabes bien placées sur un rappeur de synthèse, contre 72 à 86 % en mode Chant. En jeu, « FLOW » remplace la note cible et les syllabes rap ont leur propre style sur la piste.
 - **Dictée vocale** dans le Studio : chanter par-dessus le morceau pour écrire les notes d'un passage.
+- **Duel à deux** au même micro : les joueurs chantent une ligne chacun leur tour (nom et couleur au-dessus des paroles, notes colorées par joueur, deux tableaux de score), puis l'écran de fin et la carte de concert désignent le vainqueur. Un duel ne compte ni pour les records ni pour la progression.
 - **Le public chante avec vous** : chœur de foule synthétique sur les refrains quand la hype est haute.
-- **Progression et trophées** : comparaison avec la partie précédente (score, radar en pointillés, écart par axe), 15 trophées avec annonce à l'écran et vitrine dans le menu.
+- **Progression et trophées** : comparaison avec la partie précédente (score, radar en pointillés, écart par axe), 16 trophées avec annonce à l'écran et vitrine dans le menu.
 - Carte « Nouveau » dans le menu, réglages repliables, interface adaptée aux écrans 1280×720.
 - **Nouvelle scène** : piste de notes défilante avec trace de la voix, bloom réglable, batterie, amplis, clavier et machines à flammes modélisés en code, flammes, confettis et lasers sur les refrains et les combos.
 
@@ -25,7 +26,7 @@
 
 ### Qualité
 
-- 82 tests unitaires (dont la précision de la transcription sur des chansons de synthèse) et 7 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
+- 85 tests unitaires (dont la précision de la transcription sur des chansons de synthèse) et 8 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
 
 ## 0.1.0 (19 décembre 2026)
 

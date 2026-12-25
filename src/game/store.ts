@@ -4,6 +4,7 @@ import type { Song } from "../data/types";
 import type { ArtistId } from "./artists";
 import { loadLibrary, loadScores, saveLibrary, saveScores, deleteAudio, type BestScores } from "./persist";
 import { loadHistory, pushAttempt, useTrophies, type Attempt } from "./progress";
+import type { DuelResult } from "./duel";
 import type { VocalProfile } from "./performance";
 import type { ScoreSnapshot } from "./scoring";
 
@@ -24,6 +25,9 @@ export interface Settings {
   latencyMs: number;
   /** Qualité graphique : "high" active le halo lumineux (bloom). */
   graphics: "high" | "low";
+  /** Duel à deux : une ligne de paroles chacun son tour. */
+  duel: boolean;
+  duelNames: [string, string];
 }
 
 export interface GameResult extends ScoreSnapshot {
@@ -41,6 +45,8 @@ export interface GameResult extends ScoreSnapshot {
   previousAttempt?: Attempt | null;
   /** Trophées débloqués par cette partie. */
   newTrophies?: string[];
+  /** Partie en duel : résultats de chaque joueur. */
+  duel?: DuelResult;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -56,6 +62,8 @@ const DEFAULT_SETTINGS: Settings = {
   musicVolume: 0.8,
   latencyMs: 0,
   graphics: "high",
+  duel: false,
+  duelNames: ["Joueur 1", "Joueur 2"],
 };
 
 const SETTINGS_KEY = "stagevoice.settings";
@@ -133,14 +141,17 @@ export const useGame = create<GameStore>((set, get) => ({
   },
   recordResult: async (r) => {
     const prev = get().bestScores[r.songId];
-    const isBest = !prev || r.score > prev.score;
-    const previousAttempt = pushAttempt(r.songId, {
-      date: new Date().toISOString(),
-      score: r.score,
-      accuracy: r.accuracy,
-      artistId: r.artistId,
-      axes: r.profile?.axes.map((a) => a.value),
-    });
+    // Un duel (deux voix) ne compte ni pour les records ni pour la progression individuelle.
+    const isBest = !r.duel && (!prev || r.score > prev.score);
+    const previousAttempt = r.duel
+      ? null
+      : pushAttempt(r.songId, {
+          date: new Date().toISOString(),
+          score: r.score,
+          accuracy: r.accuracy,
+          artistId: r.artistId,
+          axes: r.profile?.axes.map((a) => a.value),
+        });
     // Pas de trophée de performance quand c'est la voix simulée qui chante.
     const auto = get().settings.inputMode === "debug" && get().settings.autoSing;
     const newTrophies = auto
@@ -153,7 +164,8 @@ export const useGame = create<GameStore>((set, get) => ({
           profile: r.profile,
           artistId: r.artistId,
           songId: r.songId,
-          improvedBest: !!prev && r.score > prev.score,
+          improvedBest: !r.duel && !!prev && r.score > prev.score,
+          duel: !!r.duel,
           history: loadHistory(),
         });
     const result: GameResult = { ...r, isBest, previousBest: prev?.score ?? null, previousAttempt, newTrophies };

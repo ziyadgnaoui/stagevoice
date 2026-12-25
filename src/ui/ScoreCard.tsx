@@ -44,6 +44,7 @@ export function ScoreCardButton({ song, result }: { song: Song; result: GameResu
           return t ? [{ icon: t.icon, title: t.title }] : [];
         }),
         date: new Date(),
+        ...(result.duel ? { duel: result.duel, profile: undefined } : {}),
         ...sceneSnapshot(),
       });
       setCard({ blob, url: URL.createObjectURL(blob) });
