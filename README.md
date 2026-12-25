@@ -5,7 +5,7 @@ Jeu de karaoké 3D pour ordinateur : choisissez un artiste et une chanson, chant
 **Ce qui le rend unique :**
 
 - 🎼 **Studio de création** : donnez-lui un MP3, il écrit la partition jouable (notes, tempo, tonalité, paroles calées sur la voix), que vous pouvez corriger dans un éditeur piano-roll puis exporter en UltraStar. Un **mode Rap** juge le *flow* (le placement des syllabes) plutôt que la hauteur. Tout est calculé sur votre ordinateur.
-- 🧬 **Profil vocal** à la fin de chaque chanson : radar de six qualités, tessiture, type de voix estimé et conseils personnalisés.
+- 🧬 **Profil vocal** à la fin de chaque chanson : radar de six qualités, tessiture, type de voix estimé et conseils personnalisés. Pendant la chanson, un **coach vocal** donne de courts conseils en direct.
 - 🎧 **Réécoute** : votre prestation (musique + voix avec un léger effet studio) est enregistrée pendant la partie ; réécoutez-la en suivant la courbe de votre voix, ou téléchargez-la.
 - 📸 **Carte de concert** : une image à partager avec une photo de votre scène 3D, votre score, votre rang et votre profil vocal.
 - ⏱️ **Test de latence automatique** : quelques clics suffisent pour caler parfaitement la voix sur la musique, même avec un casque Bluetooth.
@@ -44,7 +44,7 @@ Autres commandes :
 
 1. **Jouer** → choisir un des 5 artistes (← → puis Entrée).
 2. Choisir une chanson (↑ ↓). La première fois en mode micro, la **calibration** s'ouvre : périphérique, gain, seuil de bruit (bouton « Mesurer le bruit » : restez silencieux 2 s) et **synchronisation** (bouton « Mesurer la latence », voir plus bas).
-3. Chantez ! La **piste de notes** en haut de l'écran montre les notes à venir, votre voix y laisse une trace colorée selon la justesse. **Échap** = pause, **F2** = panneau du mode sans micro.
+3. Chantez ! La **piste de notes** en haut de l'écran montre les notes à venir, votre voix y laisse une trace colorée selon la justesse. Un **coach vocal** glisse de temps en temps un conseil au-dessus des paroles (« un poil plus haut », « longue phrase : respire maintenant », « note longue : tiens-la »…), au plus un toutes les 5 secondes ; il se désactive dans les réglages du menu. **Échap** = pause, **F2** = panneau du mode sans micro.
 4. À la fin : score, rang, **profil vocal**, courbe de toute la chanson, **réécoute** de votre prestation et **carte de concert** à partager.
 
 **⚔️ Duel à deux** : dans la sélection des chansons, cochez « Duel à deux » et entrez vos noms. Vous chantez une ligne de paroles chacun votre tour au même micro : le nom (et la couleur) de celui qui chante s'affiche au-dessus des paroles, les notes de chacun ont sa couleur et deux tableaux de score avancent en parallèle. L'écran de fin couronne le vainqueur (points, justesse, notes parfaites et ratées de chacun). Un duel ne compte ni pour les records ni pour la progression individuelle.
@@ -218,7 +218,7 @@ Choix techniques :
 
 ## Tests
 
-- **Unitaires** (`npm test`, Vitest, 85 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
+- **Unitaires** (`npm test`, Vitest, 92 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
 - **De bout en bout** (`npm run test:e2e`, Playwright) : le jeu compilé est piloté dans Chrome avec un **micro simulé** (fichier WAV) : menu, partie sans micro avec pause, partie complète au micro jusqu'aux résultats avec réécoute, téléchargement et carte de concert, duel à deux, Studio (audio → partition → export UltraStar vérifié note à note → partie), mode Rap, dictée vocale et calibration. Chrome ou Edge doit être installé (`PW_CHANNEL=msedge` pour Edge).
 - **CI GitHub Actions** : typecheck, tests unitaires, builds, audit des dépendances et tests de bout en bout à chaque pull request.
 

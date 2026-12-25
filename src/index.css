@@ -52,3 +52,11 @@ body { font-family: var(--font-display); color: #fff; }
 .count-pulse { animation: count-pulse 1s ease-out; }
 
 input[type="range"] { accent-color: #ff4fd8; }
+
+@keyframes coachIn {
+  0% { opacity: 0; transform: translateY(8px) scale(0.96); }
+  12% { opacity: 1; transform: none; }
+  85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.coach-in { animation: coachIn 2.8s ease-out forwards; }

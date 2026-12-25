@@ -25,6 +25,8 @@ export interface Settings {
   latencyMs: number;
   /** Qualité graphique : "high" active le halo lumineux (bloom). */
   graphics: "high" | "low";
+  /** Coach vocal : courts conseils pendant la chanson. */
+  coach: boolean;
   /** Duel à deux : une ligne de paroles chacun son tour. */
   duel: boolean;
   duelNames: [string, string];
@@ -62,6 +64,7 @@ const DEFAULT_SETTINGS: Settings = {
   musicVolume: 0.8,
   latencyMs: 0,
   graphics: "high",
+  coach: true,
   duel: false,
   duelNames: ["Joueur 1", "Joueur 2"],
 };

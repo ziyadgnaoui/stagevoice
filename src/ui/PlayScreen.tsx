@@ -7,6 +7,7 @@ import { live } from "../game/live";
 import { readAudio } from "../game/persist";
 import { computeProfile } from "../game/performance";
 import { rankFor } from "../game/scoring";
+import { VocalCoach } from "../game/coach";
 import { cleanName, DUEL_COLORS, DuelTally, duelParts } from "../game/duel";
 import { GameSession } from "../game/session";
 import { allSongs, useGame } from "../game/store";
@@ -51,6 +52,7 @@ export function PlayScreen() {
     return new DuelTally(song, duelParts(song), names);
   });
   const [duelScores, setDuelScores] = useState<[number, number]>([0, 0]);
+  const [coach] = useState(() => (useGame.getState().settings.coach ? new VocalCoach(song.notes) : null));
 
   // Démarrage de la partie
   useEffect(() => {
@@ -98,6 +100,7 @@ export function PlayScreen() {
             duel.add(v);
             setDuelScores(duel.scores());
           }
+          coach?.verdict(v.grade);
           const id = performance.now() + Math.random();
           setPopups([{ id, grade: v.grade, golden, points: Math.round(v.points) }]);
           window.setTimeout(() => setPopups((p) => p.filter((x) => x.id !== id)), 900);
@@ -172,6 +175,7 @@ export function PlayScreen() {
       <HypeMeter />
       <PitchBar />
       <Lyrics song={song} verdicts={verdicts.current} duelNames={duel?.names} />
+      {coach && <CoachBubble coach={coach} song={song} />}
       <Countdown />
 
       <div className="pointer-events-none absolute left-1/2 top-[27%]">
@@ -266,6 +270,45 @@ function TopBar({
         <div className="font-mono text-xs text-white/40">{formatTime(Math.max(0, v.t))} / {formatTime(v.d)}</div>
       </div>
     </>
+  );
+}
+
+/** Conseil du coach vocal, au-dessus des paroles, pendant quelques secondes. */
+function CoachBubble({ coach, song }: { coach: VocalCoach; song: Song }) {
+  const [hint, setHint] = useState<{ key: number; icon: string; text: string } | null>(null);
+  useEffect(() => {
+    let raf = 0;
+    let cursor = 0;
+    let timer = 0;
+    const notes = song.notes;
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      if (live.phase !== "playing") return;
+      const t = live.songTime;
+      while (cursor < notes.length - 1 && notes[cursor].start + notes[cursor].duration <= t) cursor++;
+      const n = notes[cursor];
+      const note = n && isSingable(n) && t >= n.start && t < n.start + n.duration ? n : null;
+      const h = coach.update({ t, note, sung: live.sungMidi, voiced: live.volume > 0 });
+      if (h) {
+        setHint({ key: t, icon: h.icon, text: h.text });
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => setHint(null), 2800);
+      }
+    };
+    raf = requestAnimationFrame(loop);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.clearTimeout(timer);
+    };
+  }, [coach, song]);
+  if (!hint) return null;
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-[10.5rem] flex justify-center">
+      <div key={hint.key} className="coach-in flex items-center gap-2 rounded-full border border-cyan-300/30 bg-black/55 px-4 py-1.5 text-sm font-semibold text-cyan-50 backdrop-blur" data-testid="coach-hint">
+        <span className="text-base">{hint.icon}</span>
+        {hint.text}
+      </div>
+    </div>
   );
 }
 
