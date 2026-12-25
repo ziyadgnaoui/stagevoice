@@ -94,6 +94,20 @@ export function goalMet(c: DailyChallenge, r: { songId: string; snapshot: ScoreS
   }
 }
 
+/** Où en est une partie par rapport à l'objectif (même unité que la valeur visée). */
+export function goalProgress(c: DailyChallenge, r: { snapshot: ScoreSnapshot; breaths: number }): number {
+  switch (c.kind) {
+    case "accuracy":
+      return Math.floor(r.snapshot.accuracy);
+    case "combo":
+      return r.snapshot.maxCombo;
+    case "perfect":
+      return r.snapshot.counts.perfect;
+    default:
+      return r.breaths;
+  }
+}
+
 /** Série : +1 si le défi d'hier était réussi, sinon on repart à 1. Rien ne change si déjà réussi aujourd'hui. */
 export function completeDay(s: DailyState, day: string): DailyState {
   if (s.lastDone === day) return s;

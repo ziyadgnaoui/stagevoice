@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_SONGS } from "../src/data/songs";
-import { challengeFor, completeDay, currentStreak, dayKey, goalMet, previousDay, useDaily, type DailyState } from "../src/game/daily";
+import { challengeFor, completeDay, currentStreak, dayKey, goalMet, goalProgress, previousDay, useDaily, type DailyState } from "../src/game/daily";
 import type { ScoreSnapshot } from "../src/game/scoring";
 
 const snap = (p: Partial<ScoreSnapshot>): ScoreSnapshot => ({
@@ -36,6 +36,15 @@ describe("défi du jour", () => {
     expect(goalMet(combo, { songId: c.songId, snapshot: snap({ maxCombo: 12 }), breaths: 0 })).toBe(true);
     const breaths = { ...c, kind: "breaths" as const, value: 4 };
     expect(goalMet(breaths, { songId: c.songId, snapshot: snap({}), breaths: 3 })).toBe(false);
+  });
+
+  it("progression vers l'objectif, dans l'unité de l'objectif", () => {
+    const c = challengeFor("2026-12-25");
+    const r = { snapshot: snap({ accuracy: 68.7, maxCombo: 9, counts: { perfect: 12, good: 3, ok: 1, miss: 4 } }), breaths: 2 };
+    expect(goalProgress({ ...c, kind: "accuracy" }, r)).toBe(68);
+    expect(goalProgress({ ...c, kind: "combo" }, r)).toBe(9);
+    expect(goalProgress({ ...c, kind: "perfect" }, r)).toBe(12);
+    expect(goalProgress({ ...c, kind: "breaths" }, r)).toBe(2);
   });
 
   it("série : jours consécutifs, jour manqué, même jour", () => {

@@ -4,7 +4,7 @@ import type { Song } from "../data/types";
 import type { ArtistId } from "./artists";
 import { loadLibrary, loadScores, saveLibrary, saveScores, deleteAudio, type BestScores } from "./persist";
 import { loadHistory, pushAttempt, useTrophies, type Attempt } from "./progress";
-import { useDaily } from "./daily";
+import { challengeFor, dayKey, goalProgress, useDaily } from "./daily";
 import type { DuelResult } from "./duel";
 import type { VocalProfile } from "./performance";
 import type { ScoreSnapshot } from "./scoring";
@@ -52,6 +52,8 @@ export interface GameResult extends ScoreSnapshot {
   duel?: DuelResult;
   /** Défi du jour réussi par cette partie : série de jours en cours. */
   dailyStreak?: number;
+  /** Partie sur la chanson du jour sans réussir le défi : où en était le joueur. */
+  dailyNear?: { got: number; need: number; text: string; unit: string };
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -103,7 +105,7 @@ interface GameStore {
   init(): Promise<void>;
   addSong(song: Song): Promise<void>;
   removeSong(id: string): Promise<void>;
-  recordResult(r: Omit<GameResult, "isBest" | "previousBest" | "previousAttempt" | "newTrophies" | "dailyStreak">): Promise<void>;
+  recordResult(r: Omit<GameResult, "isBest" | "previousBest" | "previousAttempt" | "newTrophies" | "dailyStreak" | "dailyNear">): Promise<void>;
   startRun(): void;
 }
 
@@ -147,8 +149,9 @@ export const useGame = create<GameStore>((set, get) => ({
   },
   recordResult: async (r) => {
     const prev = get().bestScores[r.songId];
-    // Un duel (deux voix) ne compte ni pour les records ni pour la progression individuelle.
-    const isBest = !r.duel && (!prev || r.score > prev.score);
+    // Un duel (deux voix) ne compte ni pour les records ni pour la progression individuelle,
+    // et une partie à 0 point n'est pas un record.
+    const isBest = !r.duel && r.score > 0 && (!prev || r.score > prev.score);
     const previousAttempt = r.duel
       ? null
       : pushAttempt(r.songId, {
@@ -176,6 +179,11 @@ export const useGame = create<GameStore>((set, get) => ({
         });
     // Défi du jour : en solo, avec une vraie voix.
     const dailyStreak = auto || r.duel ? null : useDaily.getState().check({ songId: r.songId, snapshot: r, breaths: r.breaths });
+    const today = challengeFor(dayKey());
+    const dailyNear =
+      !auto && !r.duel && dailyStreak === null && r.songId === today.songId && useDaily.getState().state.lastDone !== today.day
+        ? { got: goalProgress(today, { snapshot: r, breaths: r.breaths }), need: today.value, text: today.text, unit: today.kind === "accuracy" ? "\u00a0%" : "" }
+        : null;
     const result: GameResult = {
       ...r,
       isBest,
@@ -183,6 +191,7 @@ export const useGame = create<GameStore>((set, get) => ({
       previousAttempt,
       newTrophies,
       ...(dailyStreak !== null ? { dailyStreak } : {}),
+      ...(dailyNear ? { dailyNear } : {}),
     };
     if (isBest) {
       const bestScores = {

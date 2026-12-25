@@ -50,7 +50,7 @@ Autres commandes :
 
 **⚔️ Duel à deux** : dans la sélection des chansons, cochez « Duel à deux » et entrez vos noms. Vous chantez une ligne de paroles chacun votre tour au même micro : le nom (et la couleur) de celui qui chante s'affiche au-dessus des paroles, les notes de chacun ont sa couleur et deux tableaux de score avancent en parallèle. L'écran de fin couronne le vainqueur (points, justesse, notes parfaites et ratées de chacun). Un duel ne compte ni pour les records ni pour la progression individuelle.
 
-**🎯 Défi du jour** : la carte en haut à droite du menu propose une chanson de démo et un objectif qui changent chaque jour (« Précision d'au moins 75 % », « Combo de 14 notes justes d'affilée », « 4 respirations propres entre les phrases »…). « Relever le défi » présélectionne la chanson. Réussi en solo, il fait avancer votre **série** de jours consécutifs (🔥) ; un jour sans défi réussi la remet à zéro. Le chant automatique et les duels ne comptent pas.
+**🎯 Défi du jour** : la carte en haut à droite du menu propose une chanson de démo et un objectif qui changent chaque jour (« Précision d'au moins 75 % », « Combo de 14 notes justes d'affilée », « 4 respirations propres entre les phrases »…). « Relever le défi » présélectionne la chanson. Réussi en solo, il fait avancer votre **série** de jours consécutifs (🔥) ; un jour sans défi réussi la remet à zéro. Raté, l'écran de fin montre où vous en étiez (« 68 % sur 70 %, presque ! »). Le chant automatique et les duels ne comptent pas.
 
 ### Synchronisation voix / musique (latence)
 
@@ -235,7 +235,7 @@ Choix techniques :
 
 ## Tests
 
-- **Unitaires** (`npm test`, Vitest, 111 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
+- **Unitaires** (`npm test`, Vitest, 112 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
 - **De bout en bout** (`npm run test:e2e`, Playwright) : le jeu compilé est piloté dans Chrome avec un **micro simulé** (fichier WAV) : menu et défi du jour, partie sans micro avec pause, partie complète au micro jusqu'aux résultats avec réécoute, téléchargement et carte de concert, duel à deux, Studio (audio → partition → export UltraStar vérifié note à note → partie), paroles `.lrc` (dont un `.lrc` décalé recalé automatiquement), mode Rap, dictée vocale et calibration. Chrome ou Edge doit être installé (`PW_CHANNEL=msedge` pour Edge).
 - **CI GitHub Actions** : typecheck, tests unitaires, builds, audit des dépendances et tests de bout en bout à chaque pull request.
 

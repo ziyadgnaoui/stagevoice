@@ -61,13 +61,23 @@ export function Results() {
                 <div className="mt-1 font-bold text-gold">
                   ★ Nouveau record ! {r.previousBest !== null && <span className="font-normal text-white/60">(ancien : {r.previousBest.toLocaleString("fr-FR")})</span>}
                 </div>
+              ) : store.bestScores[r.songId] ? (
+                <div className="mt-1 text-white/60">Record : {store.bestScores[r.songId].score.toLocaleString("fr-FR")}</div>
               ) : (
-                <div className="mt-1 text-white/60">Record : {store.bestScores[r.songId]?.score.toLocaleString("fr-FR")}</div>
+                <div className="mt-1 text-white/60">Pas encore de record sur cette chanson</div>
               )}
               {r.previousAttempt && <ProgressLine previous={r.previousAttempt.score} now={r.score} />}
               {r.dailyStreak !== undefined && (
                 <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-amber-400/15 px-3 py-1 text-sm font-bold text-amber-200">
                   🎯 Défi du jour réussi ! Série : {r.dailyStreak} jour{r.dailyStreak > 1 ? "s" : ""} 🔥
+                </div>
+              )}
+              {r.dailyNear && (
+                <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-sm text-amber-100/90" title={r.dailyNear.text}>
+                  🎯 Défi du jour : {r.dailyNear.got}
+                  {r.dailyNear.unit} sur {r.dailyNear.need}
+                  {r.dailyNear.unit}
+                  {r.dailyNear.got >= r.dailyNear.need * 0.85 ? ", presque ! Rejoue" : ", rejoue pour le réussir"}
                 </div>
               )}
             </div>
