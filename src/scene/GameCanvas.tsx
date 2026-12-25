@@ -48,6 +48,7 @@ function Scene3D() {
   const quality = useGame((s) => s.settings.graphics);
   return (
     <Canvas
+      id="stage3d"
       className="!absolute inset-0"
       frameloop={screen === "studio" ? "never" : "always"}
       dpr={quality === "high" ? [1, 1.75] : [1, 1.25]}

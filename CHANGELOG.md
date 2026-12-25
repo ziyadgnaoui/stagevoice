@@ -7,6 +7,7 @@
 - **Studio de création** : un MP3 (ou WAV, OGG, M4A, FLAC) devient une partition jouable. Analyse locale dans un Web Worker (mélodie, voisement, notes, tempo, tonalité, accord), paroles découpées en syllabes et calées sur les notes, éditeur piano-roll complet (déplacer, couper, fusionner, notes en or/libres, annuler/rétablir, voix guide, vitesse réduite, mode tap), export UltraStar `.txt` et JSON, « Chanter maintenant ». Les notes douteuses sont signalées en orange et se passent en revue une à une (badge « à vérifier » ou touche D).
 - **Profil vocal** en fin de partie : radar (justesse, stabilité, rythme, souffle, endurance, expressivité), tessiture, type de voix estimé, biais de justesse, décalage des attaques, conseils personnalisés, courbe de toute la chanson.
 - **Réécoute de la prestation** : musique + voix enregistrées pendant la partie (latence compensée, effet studio), tête de lecture sur la courbe, saut à un passage d'un clic, téléchargement.
+- **Carte de concert** : une image à partager (photo de la scène 3D, score, rang, profil vocal, trophées), en un clic depuis les résultats.
 - **Test de latence automatique** dans la calibration (clics joués et réécoutés par le micro, ou tapés dans les mains au casque).
 - **Dictée vocale** dans le Studio : chanter par-dessus le morceau pour écrire les notes d'un passage.
 - **Le public chante avec vous** : chœur de foule synthétique sur les refrains quand la hype est haute.
@@ -23,7 +24,7 @@
 
 ### Qualité
 
-- 75 tests unitaires (dont la précision de la transcription sur des chansons de synthèse) et 6 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
+- 77 tests unitaires (dont la précision de la transcription sur des chansons de synthèse) et 6 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
 
 ## 0.1.0 (19 décembre 2026)
 

@@ -31,7 +31,7 @@ test("une partie sans micro (chant auto) fait monter le score, pause comprise", 
   expect(errors).toEqual([]);
 });
 
-test("partie complète au micro (simulé) : résultats, profil vocal, réécoute et téléchargement", async ({ page }) => {
+test("partie complète au micro (simulé) : résultats, profil vocal, réécoute, téléchargement et carte de concert", async ({ page }) => {
   test.setTimeout(180_000);
   const errors = collectErrors(page);
   await withSettings(page, { inputMode: "mic" });
@@ -53,5 +53,17 @@ test("partie complète au micro (simulé) : résultats, profil vocal, réécoute
   const file = await download.path();
   const { statSync } = await import("node:fs");
   expect(statSync(file).size).toBeGreaterThan(50_000);
+
+  // Carte de concert : aperçu puis image PNG téléchargée.
+  await page.getByRole("button", { name: /Carte de concert/ }).click();
+  const dialog = page.getByRole("dialog", { name: "Carte de concert" });
+  await expect(dialog.getByRole("img")).toBeVisible({ timeout: 20_000 });
+  const [card] = await Promise.all([page.waitForEvent("download"), dialog.getByRole("button", { name: /Télécharger la carte/ }).click()]);
+  expect(card.suggestedFilename()).toBe("StageVoice - Neon Cascade - carte.png");
+  const png = (await import("node:fs")).readFileSync(await card.path());
+  expect(png.subarray(1, 4).toString()).toBe("PNG");
+  expect(png.length).toBeGreaterThan(100_000);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
   expect(errors).toEqual([]);
 });

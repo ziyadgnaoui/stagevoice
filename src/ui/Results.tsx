@@ -8,8 +8,8 @@ import { useTrophies } from "../game/progress";
 import { allSongs, useGame, type GameResult } from "../game/store";
 import { Button, Panel } from "./common";
 import { downloadBlob, safeFileName } from "./download";
-
-const RANK_COLOR: Record<string, string> = { S: "#ffd24a", A: "#4ade80", B: "#38bdf8", C: "#c084fc", D: "#f87171" };
+import { ScoreCardButton } from "./ScoreCard";
+import { RANK_COLOR } from "./cardRender";
 
 export function Results() {
   const store = useGame();
@@ -78,7 +78,10 @@ export function Results() {
           {r.profile && <ProfilePanel profile={r.profile} previous={r.previousAttempt?.axes} />}
         </div>
         {r.trace && r.trace.length > 10 && <PerformanceGraph song={song} result={r} />}
-        <div className="flex justify-end gap-3">
+        <div className="flex flex-wrap justify-end gap-3">
+          <div className="mr-auto flex gap-3">
+            <ScoreCardButton song={song} result={r} />
+          </div>
           <Button variant="ghost" onClick={() => store.go("menu")}>Menu</Button>
           <Button variant="ghost" onClick={() => store.go("song")}>Autre chanson</Button>
           <Button onClick={() => store.startRun()}>Rejouer</Button>
