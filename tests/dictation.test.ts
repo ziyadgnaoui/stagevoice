@@ -25,6 +25,12 @@ describe("dictée vocale", () => {
     });
   });
 
+  it("supporte une machine lente (relevés espacés de 90 ms)", () => {
+    const melody = [60, 64, 67, 64].map((midi, i) => ({ midi, start: 2 + i * 0.75, dur: 0.6 }));
+    const notes = dictationToNotes(sing(melody, 1.8, 11));
+    expect(notes.map((n) => n.midi)).toEqual(melody.map((m) => m.midi));
+  });
+
   it("sépare deux syllabes de même hauteur séparées par un court silence", () => {
     const melody = [
       { midi: 62, start: 1, dur: 0.4 },

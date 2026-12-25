@@ -9,7 +9,7 @@ export interface DictationSample {
 }
 
 const FPS = 100;
-/** Au-delà de cet écart sans relevé, on considère que la voix s'est tue (s). */
+/** Au-delà de cet écart sans relevé, on considère que la voix s'est tue (s), au minimum. */
 const HOLD = 0.06;
 
 /**
@@ -22,6 +22,9 @@ export function dictationToNotes(samples: DictationSample[]): DraftNote[] {
   const s = samples.filter((x) => Number.isFinite(x.t)).sort((a, b) => a.t - b.t);
   if (s.length < 4) return [];
   const t0 = s[0].t;
+  // Machine lente : relevés plus espacés, on tient chaque hauteur un peu plus longtemps.
+  const gaps = s.slice(1).map((x, i) => x.t - s[i].t).sort((a, b) => a - b);
+  const hold = Math.min(0.2, Math.max(HOLD, 1.6 * (gaps[gaps.length >> 1] ?? 0)));
   const frames = Math.max(1, Math.ceil((s[s.length - 1].t - t0) * FPS) + 1);
   const midi = new Float32Array(frames);
   const strength = new Float32Array(frames);
@@ -33,7 +36,7 @@ export function dictationToNotes(samples: DictationSample[]): DraftNote[] {
     const time = t0 + f / FPS;
     while (k < s.length - 1 && s[k + 1].t <= time) k++;
     const x = s[k];
-    if (x.midi !== null && time - x.t <= HOLD) {
+    if (x.midi !== null && time - x.t <= hold) {
       midi[f] = x.midi;
       last = x.midi;
       voiced[f] = 1;

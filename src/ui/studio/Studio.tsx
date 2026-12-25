@@ -269,7 +269,7 @@ function Editor() {
   const lyricInput = useRef<HTMLInputElement>(null);
   const [dictating, setDictating] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const dict = useRef<{ samples: DictationSample[]; raf: number }>({ samples: [], raf: 0 });
+  const dict = useRef<{ samples: DictationSample[]; timer: number }>({ samples: [], timer: 0 });
 
   /** Dictée vocale : chanter par-dessus le morceau, le studio écrit les notes. */
   const startDictation = async () => {
@@ -289,9 +289,9 @@ function Editor() {
     const trail: { t: number; midi: number }[] = [];
     tap.current.trail = trail;
     setDictating(true);
-    await preview.play(Math.max(0, preview.time - 1));
-    const loop = () => {
-      dict.current.raf = requestAnimationFrame(loop);
+    // Relevés à intervalle fixe (~70 par seconde), indépendants de la fluidité de l'affichage.
+    window.clearInterval(dict.current.timer);
+    dict.current.timer = window.setInterval(() => {
       if (!preview.playing) return;
       const v = mic.sample();
       const t = preview.time - latency;
@@ -300,12 +300,19 @@ function Editor() {
         trail.push({ t, midi: v.midi });
         if (trail.length > 1500) trail.shift();
       }
-    };
-    dict.current.raf = requestAnimationFrame(loop);
+    }, 14);
+    try {
+      await preview.play(Math.max(0, preview.time - 1));
+    } catch (e) {
+      window.clearInterval(dict.current.timer);
+      setDictating(false);
+      tap.current.trail = undefined;
+      setNotice(`Lecture impossible (${(e as Error).message}).`);
+    }
   };
 
   const stopDictation = () => {
-    cancelAnimationFrame(dict.current.raf);
+    window.clearInterval(dict.current.timer);
     setDictating(false);
     preview?.pause();
     tap.current.trail = undefined;
@@ -344,7 +351,7 @@ function Editor() {
   };
   const stopDictationRef = useRef(stopDictation);
   stopDictationRef.current = stopDictation;
-  useEffect(() => () => cancelAnimationFrame(dict.current.raf), []);
+  useEffect(() => () => window.clearInterval(dict.current.timer), []);
 
   useEffect(() => {
     const p = new StudioPreview(st.source!.url);
