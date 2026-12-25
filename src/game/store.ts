@@ -20,6 +20,8 @@ export interface Settings {
   musicVolume: number;
   /** Réglage fin de la compensation de latence micro (ms), ajouté à l'estimation automatique. */
   latencyMs: number;
+  /** Qualité graphique : "high" active le halo lumineux (bloom). */
+  graphics: "high" | "low";
 }
 
 export interface GameResult extends ScoreSnapshot {
@@ -44,6 +46,7 @@ const DEFAULT_SETTINGS: Settings = {
   guideVolume: 0.35,
   musicVolume: 0.8,
   latencyMs: 0,
+  graphics: "high",
 };
 
 const SETTINGS_KEY = "stagevoice.settings";

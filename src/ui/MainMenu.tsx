@@ -54,6 +54,20 @@ export function MainMenu() {
           </div>
           <Slider label="Volume de la musique" value={settings.musicVolume} min={0} max={1} step={0.05} onChange={(v) => update({ musicVolume: v })} format={(v) => `${Math.round(v * 100)} %`} />
           <Slider label="Voix guide (mélodie)" value={settings.guideVolume} min={0} max={1} step={0.05} onChange={(v) => update({ guideVolume: v })} format={(v) => `${Math.round(v * 100)} %`} />
+          <div className="flex items-center justify-between text-sm">
+            <span className="text-white/70">Effets lumineux (bloom)</span>
+            <div className="flex gap-1">
+              {(["high", "low"] as const).map((g) => (
+                <button
+                  key={g}
+                  onClick={() => update({ graphics: g })}
+                  className={`rounded-md border px-2.5 py-1 text-xs font-semibold ${settings.graphics === g ? "border-fuchsia-400 bg-fuchsia-500/25" : "border-white/15 bg-white/5 hover:bg-white/10"}`}
+                >
+                  {g === "high" ? "Activés" : "Économie"}
+                </button>
+              ))}
+            </div>
+          </div>
           <Slider label="Compensation de latence (si les notes « ratent » alors que vous chantez juste)" value={settings.latencyMs} min={-100} max={300} step={10} onChange={(v) => update({ latencyMs: v })} format={(v) => `${v > 0 ? "+" : ""}${v} ms`} />
         </Panel>
         <p className="mt-4 text-xs text-white/40">

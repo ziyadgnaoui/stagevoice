@@ -109,6 +109,7 @@ export class GameSession {
     const ts = t - this.opts.latency;
 
     live.songTime = t;
+    live.latency = this.opts.latency;
     if (t < 0) {
       live.phase = "countdown";
       this.publishVoice(voice, null);

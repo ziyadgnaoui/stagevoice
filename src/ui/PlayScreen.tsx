@@ -11,6 +11,7 @@ import { allSongs, useGame } from "../game/store";
 import { isSingable } from "../data/types";
 import { Button, Panel, Slider, formatTime, useFrameValue } from "./common";
 import { Lyrics } from "./Lyrics";
+import { NoteHighway } from "./NoteHighway";
 import { PitchBar } from "./PitchBar";
 
 const VERDICT_LABEL: Record<Grade, string> = { perfect: "PARFAIT !", good: "JUSTE", ok: "ACCEPTABLE", miss: "RATÉ" };
@@ -143,12 +144,13 @@ export function PlayScreen() {
   return (
     <div className="absolute inset-0">
       <TopBar title={song.title} artist={song.artist} />
+      <NoteHighway song={song} verdicts={verdicts.current} />
       <HypeMeter />
       <PitchBar />
       <Lyrics song={song} verdicts={verdicts.current} />
       <Countdown />
 
-      <div className="pointer-events-none absolute left-1/2 top-[22%]">
+      <div className="pointer-events-none absolute left-1/2 top-[27%]">
         {popups.map((p) => (
           <div key={p.id} className={`verdict-pop absolute left-0 whitespace-nowrap text-center text-4xl font-black text-glow ${VERDICT_CLASS[p.grade]}`}>
             {p.golden && p.grade !== "miss" ? "★ " : ""}
