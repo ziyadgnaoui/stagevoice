@@ -17,7 +17,7 @@
 - **Le public chante avec vous** : chœur de foule synthétique sur les refrains quand la hype est haute.
 - **Progression et trophées** : comparaison avec la partie précédente (score, radar en pointillés, écart par axe), 16 trophées avec annonce à l'écran et vitrine dans le menu.
 - Carte « Nouveau » dans le menu, réglages repliables, interface adaptée aux écrans 1280×720.
-- **Nouvelle scène** : piste de notes défilante avec trace de la voix, bloom réglable, batterie, amplis, clavier et machines à flammes modélisés en code, flammes, confettis et lasers sur les refrains et les combos.
+- **Nouvelle scène** : piste de notes défilante avec trace de la voix, bloom réglable, batterie, amplis, clavier et machines à flammes modélisés en code, flammes, confettis et lasers sur les refrains et les combos, et une boule à facettes (environ 400 miroirs) dont les reflets balaient le plateau et la salle, plus vite et plus fort quand la hype monte.
 
 ### Améliorations
 
@@ -29,7 +29,7 @@
 
 ### Qualité
 
-- 97 tests unitaires (dont la précision de la transcription sur des chansons de synthèse) et 8 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
+- 99 tests unitaires (dont la précision de la transcription sur des chansons de synthèse) et 8 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
 
 ## 0.1.0 (19 décembre 2026)
 

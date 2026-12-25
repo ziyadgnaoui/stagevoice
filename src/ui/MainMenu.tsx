@@ -33,7 +33,7 @@ function WhatsNew({ onStudio, onCalibrate }: { onStudio: () => void; onCalibrate
     { icon: "▶", title: "Réécoute et carte de concert", text: "Réécoute ta prestation (musique + voix) et partage une image de ta scène et de ton score." },
     { icon: "⏱", title: "Test de latence", text: "8 clics pour caler ta voix pile sur la musique, même en Bluetooth.", action: onCalibrate, cta: "Régler" },
     { icon: "⚔", title: "Duel à deux", text: "Une ligne chacun son tour au même micro : qui sera couronné ?" },
-    { icon: "🔥", title: "Nouvelle scène", text: "Piste de notes, flammes, lasers, confettis et instruments sur scène." },
+    { icon: "🔥", title: "Nouvelle scène", text: "Boule à facettes, piste de notes, flammes, lasers, confettis et instruments sur scène." },
   ];
   return (
     <div className="pointer-events-auto min-h-0 overflow-y-auto rounded-2xl border border-white/10 bg-black/45 p-4 shadow-[0_0_40px_rgba(236,72,153,0.18)] backdrop-blur-md">

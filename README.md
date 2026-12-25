@@ -201,7 +201,7 @@ src/studio/      store.ts (état de l'éditeur, annuler/rétablir), preview.ts (
 src/scene/       GameCanvas, Stage (mur LED shader), StageLights (faisceaux volumétriques),
                  Artist (5 personnages procéduraux animés), Crowd (InstancedMesh), Aura, CameraRig,
                  StageProps (batterie, amplis, clavier, machines à flammes modélisés en code),
-                 Pyro (flammes, confettis), Lasers, Effects (bloom)
+                 Pyro (flammes, confettis), Lasers, DiscoBall (boule à facettes et ses reflets), Effects (bloom)
 src/data/        types.ts (schéma), songs.ts (3 chansons de démo), parsers.ts (JSON + UltraStar), lyrics.ts
 src/ui/          MainMenu, ArtistSelect, SongSelect (+ import), Calibration, PlayScreen (HUD),
                  NoteHighway (piste de notes), PitchBar (barre de justesse), Lyrics (karaoké),
@@ -222,7 +222,7 @@ Choix techniques :
 
 ## Tests
 
-- **Unitaires** (`npm test`, Vitest, 97 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
+- **Unitaires** (`npm test`, Vitest, 99 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
 - **De bout en bout** (`npm run test:e2e`, Playwright) : le jeu compilé est piloté dans Chrome avec un **micro simulé** (fichier WAV) : menu et défi du jour, partie sans micro avec pause, partie complète au micro jusqu'aux résultats avec réécoute, téléchargement et carte de concert, duel à deux, Studio (audio → partition → export UltraStar vérifié note à note → partie), mode Rap, dictée vocale et calibration. Chrome ou Edge doit être installé (`PW_CHANNEL=msedge` pour Edge).
 - **CI GitHub Actions** : typecheck, tests unitaires, builds, audit des dépendances et tests de bout en bout à chaque pull request.
 

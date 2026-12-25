@@ -7,6 +7,7 @@ import { Artist } from "./Artist";
 import { Aura } from "./Aura";
 import { CameraRig } from "./CameraRig";
 import { Crowd } from "./Crowd";
+import { DiscoBall } from "./DiscoBall";
 import { Effects } from "./Effects";
 import { Lasers } from "./Lasers";
 import { Pyro } from "./Pyro";
@@ -67,6 +68,7 @@ function Scene3D() {
       <Stage artistId={artistId} />
       <StageProps artistId={artistId} />
       <Lasers artistId={artistId} />
+      <DiscoBall artistId={artistId} quality={quality} />
       <Pyro artistId={artistId} />
       <StageLights artistId={artistId} />
       <Artist key={artistId} id={artistId} />
