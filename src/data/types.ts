@@ -36,6 +36,10 @@ export interface Song {
   gap?: number;
   notes: SongNote[];
   backing?: Backing;
+  /** Instant (s) du premier temps de la grille rythmique (animations calées sur le tempo). */
+  beatOffset?: number;
+  /** Chanson créée avec le studio (analyse automatique d'un fichier audio). */
+  studio?: boolean;
   /** Chanson intégrée (non supprimable). */
   builtin?: boolean;
 }
