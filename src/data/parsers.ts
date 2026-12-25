@@ -62,6 +62,8 @@ export function parseSongJson(input: string | unknown): Song {
     difficulty,
     ...(typeof o.audioFile === "string" && o.audioFile ? { audioFile: o.audioFile } : {}),
     ...(Number.isFinite(gap) && gap !== 0 ? { gap } : {}),
+    ...(Number.isFinite(Number(o.beatOffset)) && Number(o.beatOffset) > 0 ? { beatOffset: Number(o.beatOffset) } : {}),
+    ...(o.studio === true ? { studio: true } : {}),
     notes,
   };
 }
@@ -160,6 +162,7 @@ export function parseUltraStar(text: string): UltraStarResult {
       bpm,
       difficulty,
       notes,
+      ...(gapSec > 0 ? { beatOffset: round(gapSec) } : {}),
     },
     audioHint: header.AUDIO || header.MP3 || undefined,
   };

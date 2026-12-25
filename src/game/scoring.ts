@@ -23,6 +23,8 @@ const BASE_TOTAL = 10000;
 /** On tolère ~15 % de la note non chantée (latence de détection, attaque). */
 const NOTE_COVERAGE = 0.85;
 const BREATH_MIN = 0.25;
+/** Voix minimale (s) dans la phrase qui précède : se taire toute la chanson ne fait pas des « respirations ». */
+const PHRASE_VOICED_MIN = 0.3;
 /** Tolérance de calage : une voix jusqu'à 60 ms en avance ou 150 ms en retard compte pour la note. */
 export const TIMING_EARLY = 0.06;
 export const TIMING_LATE = 0.15;
@@ -93,6 +95,7 @@ export class ScoreEngine {
   sustainPerfect = 0;
   private restClean = 0;
   private restNoisy = 0;
+  private phraseVoiced = 0;
 
   constructor(song: Song) {
     this.notes = song.notes;
@@ -158,6 +161,7 @@ export class ScoreEngine {
       if (idx >= 0) this.inRest = false;
       const active = idx >= 0 ? this.notes[idx] : null;
       if (voice.aboveGate && (voice.midi !== null || active?.type === "freestyle")) {
+        this.phraseVoiced += dt;
         // 1. Note en cours (stricte) : crédit normal + retour visuel / hype.
         if (active) {
           let grade: Grade = "perfect";
@@ -224,14 +228,15 @@ export class ScoreEngine {
   }
 
   private closeRest(): void {
-    // Respiration propre : majoritairement silencieuse et assez longue.
-    if (this.restClean >= BREATH_MIN && this.restNoisy < this.restClean * 0.5) {
+    // Respiration propre : après avoir chanté la phrase, une pause majoritairement silencieuse et assez longue.
+    if (this.phraseVoiced >= PHRASE_VOICED_MIN && this.restClean >= BREATH_MIN && this.restNoisy < this.restClean * 0.5) {
       this.breaths++;
       this.score += BREATH_BONUS * this.multiplier;
       this.addHype(0.01);
     }
     this.restClean = 0;
     this.restNoisy = 0;
+    this.phraseVoiced = 0;
   }
 
   private finalizeUntil(t: number, out: NoteVerdict[]): void {

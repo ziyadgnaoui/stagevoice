@@ -1,10 +1,13 @@
 import { resumeAudio } from "../audio/context";
 import type { DebugVoice } from "../audio/debugVoice";
+import { choirIntensity } from "../audio/choir";
 import { SongPlayer } from "../audio/player";
+import { TakeRecorder, useTake } from "../audio/take";
 import type { Grade } from "../audio/pitchMath";
 import type { VoiceSample, VoiceSource } from "../audio/voice";
 import { songDuration, type Song } from "../data/types";
 import { live, resetLive } from "./live";
+import { PerformanceRecorder } from "./performance";
 import { COMBO_X2, COMBO_X4, ScoreEngine, type NoteVerdict } from "./scoring";
 
 export interface SessionOptions {
@@ -16,6 +19,8 @@ export interface SessionOptions {
   musicVolume: number;
   /** Retard (s) entre ce que le joueur entend et ce que le jeu détecte de sa voix. */
   latency: number;
+  /** Sortie du micro : si présente, la prestation est enregistrée pour la réécoute. */
+  voiceNode?: AudioNode | null;
   onVerdict?: (v: NoteVerdict, golden: boolean) => void;
   onFinish: (engine: ScoreEngine) => void;
 }
@@ -28,6 +33,7 @@ const LEAD_IN = 3;
  */
 export class GameSession {
   readonly engine: ScoreEngine;
+  readonly recorder = new PerformanceRecorder();
   private player: SongPlayer;
   private raf = 0;
   private lastT = -LEAD_IN;
@@ -35,6 +41,8 @@ export class GameSession {
   private chorusRanges: [number, number][] = [];
   private finished = false;
   private lastMultiplier = 1;
+  private take: TakeRecorder | null = null;
+  private choirIdx = 0;
 
   constructor(private opts: SessionOptions) {
     this.engine = new ScoreEngine(opts.song);
@@ -52,10 +60,21 @@ export class GameSession {
     resetLive();
     live.duration = this.duration;
     live.bpm = this.opts.song.bpm;
+    live.beatOffset = this.opts.song.beatOffset ?? 0;
     live.phase = "countdown";
     this.opts.debug?.attach();
     this.player.start(this.opts.song, { leadIn: LEAD_IN, audio: this.opts.audio, guideVolume: this.opts.guideVolume });
     this.lastT = this.player.time();
+    useTake.getState().set(null);
+    if (this.opts.voiceNode && TakeRecorder.supported) {
+      try {
+        this.take = new TakeRecorder(this.player.bus, this.opts.voiceNode, this.opts.latency);
+        this.take.start(this.player.time(), this.opts.latency);
+      } catch (e) {
+        console.warn("Enregistrement de la prise indisponible :", e);
+        this.take = null;
+      }
+    }
     this.raf = requestAnimationFrame(this.frame);
   }
 
@@ -64,12 +83,14 @@ export class GameSession {
   }
 
   async pause(): Promise<void> {
+    this.take?.pause();
     await this.player.pause();
     live.phase = "paused";
   }
 
   async resume(): Promise<void> {
     await this.player.resume();
+    this.take?.resume();
     live.phase = this.player.time() < 0 ? "countdown" : "playing";
   }
 
@@ -84,6 +105,8 @@ export class GameSession {
 
   stop(): void {
     cancelAnimationFrame(this.raf);
+    if (!this.finished) this.take?.discard();
+    this.take = null;
     this.player.dispose();
     this.opts.debug?.detach();
     if (live.phase !== "results") live.phase = "menu";
@@ -108,6 +131,7 @@ export class GameSession {
     const ts = t - this.opts.latency;
 
     live.songTime = t;
+    live.latency = this.opts.latency;
     if (t < 0) {
       live.phase = "countdown";
       this.publishVoice(voice, null);
@@ -119,7 +143,9 @@ export class GameSession {
     for (const v of verdicts) this.handleVerdict(v);
 
     const target = e.activeIdx >= 0 ? e.notes[e.activeIdx] : e.nextSingable(ts);
+    this.recorder.push(ts, voice.midi, e.activeIdx >= 0 ? e.notes[e.activeIdx].midi : null);
     this.publishVoice(voice, target ? target.midi : null);
+    live.targetFree = target?.type === "freestyle";
     live.cents = e.liveCents;
     live.grade = e.liveGrade as Grade | null;
     live.inRest = e.inRest;
@@ -131,6 +157,7 @@ export class GameSession {
     live.sustainPerfect = e.sustainPerfect;
     live.chorus = this.chorusRanges.some(([a, b]) => t >= a && t < b);
     this.player.setCrowdLevel(e.hype);
+    this.player.setChoir(this.noteAtMusicTime(t), choirIntensity(e.hype, live.chorus));
 
     if (!this.finished && ts > this.duration + 1.5) {
       this.finished = true;
@@ -138,9 +165,18 @@ export class GameSession {
       live.phase = "results";
       live.celebrateAt = performance.now();
       cancelAnimationFrame(this.raf);
+      void this.take?.finish();
       this.opts.onFinish(e);
     }
   };
+
+  /** Note à chanter à l'instant `t` de la musique (pour le chœur du public, sans latence). */
+  private noteAtMusicTime(t: number): number | null {
+    const notes = this.engine.notes;
+    while (this.choirIdx < notes.length - 1 && notes[this.choirIdx].start + notes[this.choirIdx].duration <= t) this.choirIdx++;
+    const n = notes[this.choirIdx];
+    return n && n.midi >= 0 && n.type !== "freestyle" && t >= n.start && t < n.start + n.duration ? n.midi : null;
+  }
 
   private publishVoice(voice: VoiceSample, target: number | null) {
     live.sungMidi = voice.midi;

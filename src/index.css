@@ -22,6 +22,20 @@ body { font-family: var(--font-display); color: #fff; }
   color: transparent;
 }
 
+@keyframes trophyIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.9);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(4px) scale(1.04);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
 @keyframes pop-in {
   0% { transform: translate(-50%, 10px) scale(0.6); opacity: 0; }
   20% { transform: translate(-50%, 0) scale(1.15); opacity: 1; }
@@ -38,3 +52,11 @@ body { font-family: var(--font-display); color: #fff; }
 .count-pulse { animation: count-pulse 1s ease-out; }
 
 input[type="range"] { accent-color: #ff4fd8; }
+
+@keyframes coachIn {
+  0% { opacity: 0; transform: translateY(8px) scale(0.96); }
+  12% { opacity: 1; transform: none; }
+  85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.coach-in { animation: coachIn 2.8s ease-out forwards; }

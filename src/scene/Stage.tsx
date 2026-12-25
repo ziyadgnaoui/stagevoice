@@ -3,7 +3,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { artistById, type ArtistId } from "../game/artists";
 import { live } from "../game/live";
-import { beatPhase } from "./util";
+import { auraColor, beatPhase } from "./util";
 
 /** Scène : plateau, sol de la salle, structure (truss), mur LED animé, enceintes. */
 export function Stage({ artistId }: { artistId: ArtistId }) {
@@ -17,6 +17,9 @@ export function Stage({ artistId }: { artistId: ArtistId }) {
           uHype: { value: 0.3 },
           uColA: { value: new THREE.Color(def.light[0]) },
           uColB: { value: new THREE.Color(def.light[1]) },
+          uVoice: { value: 0 },
+          uPitch: { value: 0 },
+          uColV: { value: new THREE.Color("#ffffff") },
         },
         vertexShader: /* glsl */ `
           varying vec2 vUv;
@@ -25,6 +28,7 @@ export function Stage({ artistId }: { artistId: ArtistId }) {
         fragmentShader: /* glsl */ `
           uniform float uTime; uniform float uBeat; uniform float uHype;
           uniform vec3 uColA; uniform vec3 uColB;
+          uniform float uVoice; uniform float uPitch; uniform vec3 uColV;
           varying vec2 vUv;
           void main() {
             vec2 grid = vec2(48.0, 18.0);
@@ -36,7 +40,11 @@ export function Stage({ artistId }: { artistId: ArtistId }) {
             float ring = smoothstep(0.08, 0.0, abs(length((vUv - 0.5) * vec2(2.6, 1.0)) - (0.15 + uBeat * 0.45)));
             vec3 col = mix(uColA, uColB, wave);
             float v = (0.12 + 0.55 * bars + ring * 0.9 * uHype) * dotMask;
-            gl_FragColor = vec4(col * v * (0.6 + 0.8 * uHype), 1.0);
+            // Ruban « voix » : sa hauteur suit la note chantée, son ondulation le volume.
+            float cy = 0.5 + 0.3 * uPitch + sin(vUv.x * 17.0 + uTime * 5.0) * 0.06 * uVoice + sin(vUv.x * 41.0 - uTime * 9.0) * 0.025 * uVoice;
+            float ribbon = smoothstep(0.075, 0.0, abs(vUv.y - cy)) * uVoice;
+            vec3 outCol = col * v * (0.6 + 0.8 * uHype) + uColV * ribbon * dotMask * 2.2;
+            gl_FragColor = vec4(outCol, 1.0);
           }
         `,
         toneMapped: false,
@@ -44,6 +52,7 @@ export function Stage({ artistId }: { artistId: ArtistId }) {
     [def],
   );
 
+  const sig = useMemo(() => new THREE.Color(def.aura), [def]);
   const floorMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#0b0a10", roughness: 0.85 }), []);
   const stageMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#16141c", roughness: 0.3, metalness: 0.4 }), []);
   const trussMat = useMemo(() => new THREE.MeshStandardMaterial({ color: "#555a66", roughness: 0.4, metalness: 0.8 }), []);
@@ -54,6 +63,14 @@ export function Stage({ artistId }: { artistId: ArtistId }) {
     ledMat.uniforms.uTime.value = state.clock.elapsedTime;
     ledMat.uniforms.uBeat.value = phase;
     ledMat.uniforms.uHype.value = live.hype;
+    const u = ledMat.uniforms;
+    u.uVoice.value += ((live.phase === "playing" ? live.volume : 0) - u.uVoice.value) * 0.2;
+    if (live.sungMidi !== null && live.targetMidi !== null) {
+      const d = live.sungMidi - live.targetMidi;
+      const folded = d - 12 * Math.round(d / 12);
+      u.uPitch.value += (Math.max(-1, Math.min(1, folded / 6)) - u.uPitch.value) * 0.2;
+    }
+    auraColor(live.quality, sig, u.uColV.value);
     edgeMat.color.set(def.light[0]).multiplyScalar(0.4 + live.hype * 1.2 * (1 - phase * 0.5));
   });
 

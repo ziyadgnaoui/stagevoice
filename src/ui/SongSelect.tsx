@@ -2,16 +2,74 @@ import { useEffect, useRef, useState } from "react";
 import { parseSongJson, parseUltraStar } from "../data/parsers";
 import { DEMO_SONGS } from "../data/songs";
 import { songDuration, type Song } from "../data/types";
+import { challengeFor, dayKey } from "../game/daily";
+import { DUEL_COLORS } from "../game/duel";
+import { WARMUP_ID } from "../game/warmup";
 import { storeAudio } from "../game/persist";
 import { allSongs, useGame } from "../game/store";
+import { openSongInStudio } from "./studio/Studio";
 import { Button, DIFFICULTY_COLOR, DIFFICULTY_LABEL, Panel, ScreenTitle, formatTime } from "./common";
+
+/** Duel à deux au même micro : une ligne de paroles chacun son tour. */
+function DuelSetup({
+  enabled,
+  names,
+  onToggle,
+  onNames,
+}: {
+  enabled: boolean;
+  names: [string, string];
+  onToggle: (v: boolean) => void;
+  onNames: (n: [string, string]) => void;
+}) {
+  return (
+    <div className={`mt-4 rounded-xl border px-3 py-2 ${enabled ? "border-fuchsia-400/50 bg-fuchsia-500/10" : "border-white/10 bg-white/5"}`}>
+      <label className="flex cursor-pointer items-center gap-2 text-sm font-semibold">
+        <input type="checkbox" checked={enabled} onChange={(e) => onToggle(e.target.checked)} />
+        ⚔️ Duel à deux <span className="font-normal text-white/55">(une ligne chacun son tour, au même micro)</span>
+      </label>
+      {enabled && (
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {[0, 1].map((k) => (
+            <input
+              key={k}
+              aria-label={`Nom du joueur ${k + 1}`}
+              className="rounded-lg border bg-black/40 px-2 py-1 text-sm outline-none"
+              style={{ borderColor: DUEL_COLORS[k] }}
+              maxLength={16}
+              value={names[k]}
+              onChange={(e) => {
+                const n: [string, string] = [names[0], names[1]];
+                n[k] = e.target.value;
+                onNames(n);
+              }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function SongSelect() {
   const state = useGame();
   const songs = allSongs(state);
-  const { songId, setSong, go, bestScores, settings, startRun, openCalibration, removeSong } = state;
+  // L'échauffement se recale sur la dernière tessiture mesurée.
+  useEffect(() => useGame.getState().refreshWarmup(), []);
+  const { songId, setSong, go, bestScores, settings, startRun, openCalibration, removeSong, updateSettings } = state;
   const [importOpen, setImportOpen] = useState(false);
+  const [studioMsg, setStudioMsg] = useState<string | null>(null);
   const selected = songs.find((s) => s.id === songId) ?? songs[0];
+
+  const editInStudio = async (song: Song) => {
+    try {
+      await openSongInStudio(song, (p) => setStudioMsg(`${p.label}… ${Math.round(p.p * 100)} %`));
+      setStudioMsg(null);
+      go("studio");
+    } catch (e) {
+      setStudioMsg((e as Error).message);
+    }
+  };
 
   const play = () => {
     if (settings.inputMode === "mic" && !settings.calibrated) openCalibration("song");
@@ -20,7 +78,7 @@ export function SongSelect() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (importOpen) return;
+      if (importOpen || (e.target as HTMLElement | null)?.tagName === "INPUT") return;
       const list = allSongs(useGame.getState());
       const i = list.findIndex((s) => s.id === useGame.getState().songId);
       if (e.key === "ArrowDown") setSong(list[(i + 1) % list.length].id);
@@ -37,24 +95,49 @@ export function SongSelect() {
         <ScreenTitle kicker="Étape 2 / 2" title="Choisissez la chanson" />
         <div className="flex-1 space-y-2 overflow-y-auto pr-1">
           {songs.map((s) => (
-            <SongCard key={s.id} song={s} selected={s.id === selected.id} best={bestScores[s.id]?.score} onClick={() => setSong(s.id)} onDelete={s.builtin ? undefined : () => void removeSong(s.id)} />
+            <SongCard
+              key={s.id}
+              song={s}
+              selected={s.id === selected.id}
+              best={bestScores[s.id]?.score}
+              onClick={() => setSong(s.id)}
+              onDelete={s.builtin ? undefined : () => void removeSong(s.id)}
+              onEdit={s.builtin || !s.audioFile ? undefined : () => void editInStudio(s)}
+            />
           ))}
         </div>
-        <div className="mt-4 flex flex-wrap gap-3">
+        <DuelSetup
+          enabled={settings.duel}
+          names={settings.duelNames}
+          onToggle={(duel) => updateSettings({ duel })}
+          onNames={(duelNames) => updateSettings({ duelNames })}
+        />
+        <div className="mt-3 flex flex-wrap gap-3">
           <Button variant="ghost" onClick={() => go("artist")}>← Artiste</Button>
           <Button variant="ghost" onClick={() => setImportOpen(true)}>Importer…</Button>
+          <Button variant="ghost" onClick={() => go("studio")}>✦ Créer depuis un MP3</Button>
           <Button className="flex-1" onClick={play}>Chanter « {selected.title} »</Button>
         </div>
         {settings.inputMode === "debug" && <p className="mt-2 text-xs text-amber-200/80">Mode sans micro actif (clavier / chant auto).</p>}
+        {studioMsg && <p className="mt-2 text-xs text-cyan-200/90">{studioMsg}</p>}
       </div>
       {importOpen && <ImportDialog onClose={() => setImportOpen(false)} />}
     </div>
   );
 }
 
-function SongCard({ song, selected, best, onClick, onDelete }: { song: Song; selected: boolean; best?: number; onClick: () => void; onDelete?: () => void }) {
+function SongCard({
+  song, selected, best, onClick, onDelete, onEdit,
+}: { song: Song; selected: boolean; best?: number; onClick: () => void; onDelete?: () => void; onEdit?: () => void }) {
+  const daily = challengeFor(dayKey());
+  const ref = useRef<HTMLDivElement>(null);
+  // La chanson choisie (défi du jour, chanson du studio…) reste visible dans la liste.
+  useEffect(() => {
+    if (selected) ref.current?.scrollIntoView({ block: "nearest" });
+  }, [selected]);
   return (
     <div
+      ref={ref}
       onClick={onClick}
       className={`glass cursor-pointer rounded-xl px-4 py-3 transition ${selected ? "ring-2 ring-fuchsia-400 shadow-[0_0_24px_rgba(255,79,216,0.35)]" : "opacity-80 hover:opacity-100"}`}
     >
@@ -63,13 +146,31 @@ function SongCard({ song, selected, best, onClick, onDelete }: { song: Song; sel
           <div className="truncate text-lg font-bold">{song.title}</div>
           <div className="truncate text-sm text-white/60">{song.artist}</div>
         </div>
-        <div className={`shrink-0 text-sm font-semibold ${DIFFICULTY_COLOR[song.difficulty]}`}>{DIFFICULTY_LABEL[song.difficulty]}</div>
+        <div className="flex shrink-0 items-center gap-2">
+          {daily.songId === song.id && (
+            <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-bold text-amber-200" title={`Objectif du jour : ${daily.text}`}>
+              🎯 Défi du jour
+            </span>
+          )}
+          <div className={`text-sm font-semibold ${DIFFICULTY_COLOR[song.difficulty]}`}>{DIFFICULTY_LABEL[song.difficulty]}</div>
+        </div>
       </div>
       <div className="mt-1 flex items-center gap-4 text-xs text-white/50">
         <span>{Math.round(song.bpm)} BPM</span>
         <span>{formatTime(songDuration(song))}</span>
-        <span>{song.builtin ? "Synthé intégré" : song.audioFile ? "Audio importé" : "Voix guide seule"}</span>
+        <span>{song.id === WARMUP_ID ? "🎵 Exercices de voix" : song.builtin ? "Synthé intégré" : song.studio ? "✦ Créée au studio" : song.audioFile ? "Audio importé" : "Voix guide seule"}</span>
         <span className="ml-auto text-gold">{best !== undefined ? `Record ${best.toLocaleString("fr-FR")}` : "Pas encore de record"}</span>
+        {onEdit && (
+          <button
+            className="text-cyan-300/80 hover:text-cyan-200"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit();
+            }}
+          >
+            Studio
+          </button>
+        )}
         {onDelete && (
           <button
             className="text-red-300/70 hover:text-red-300"

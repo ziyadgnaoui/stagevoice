@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { Grade } from "../audio/pitchMath";
 import { buildLyricLines, joinsPrevious, syllableText } from "../data/lyrics";
 import type { Song } from "../data/types";
+import { DUEL_COLORS } from "../game/duel";
 import { live } from "../game/live";
 import { useFrameValue } from "./common";
 
@@ -11,7 +12,7 @@ const GRADE_COLOR: Record<Grade, string> = { perfect: "#ffd24a", good: "#4ade80"
  * Paroles karaoké : ligne en cours avec surlignage progressif syllabe par syllabe
  * (la couleur des syllabes passées reflète le verdict), et ligne suivante en aperçu.
  */
-export function Lyrics({ song, verdicts }: { song: Song; verdicts: Map<number, Grade> }) {
+export function Lyrics({ song, verdicts, duelNames }: { song: Song; verdicts: Map<number, Grade>; duelNames?: [string, string] | null }) {
   const lines = useMemo(() => buildLyricLines(song), [song]);
   const t = useFrameValue(() => live.songTime);
 
@@ -50,7 +51,16 @@ export function Lyrics({ song, verdicts }: { song: Song; verdicts: Map<number, G
   return (
     <div className="pointer-events-none absolute inset-x-0 bottom-8 flex flex-col items-center gap-1 px-32">
       {current && (
-        <div className="glass relative rounded-2xl px-8 py-3 text-center">
+        <div className="glass relative rounded-2xl px-8 py-3 text-center" style={duelNames ? { boxShadow: `0 0 0 2px ${DUEL_COLORS[idx % 2]}` } : undefined}>
+          {duelNames && (
+            <div
+              className="absolute -top-3.5 left-5 rounded-full px-3 py-0.5 text-sm font-black text-black shadow-lg"
+              style={{ background: DUEL_COLORS[idx % 2] }}
+              data-testid="duel-singer"
+            >
+              🎤 {duelNames[idx % 2]}
+            </div>
+          )}
           {startsIn > 0.2 && startsIn < 3 && (
             <div className="absolute -top-3 left-1/2 flex -translate-x-1/2 gap-1">
               {[2, 1, 0].map((k) => (
@@ -61,7 +71,12 @@ export function Lyrics({ song, verdicts }: { song: Song; verdicts: Map<number, G
           <div className="text-4xl font-extrabold tracking-wide drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">{render(current, true)}</div>
         </div>
       )}
-      {next && <div className="text-xl font-semibold text-white/55 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">{render(next, false)}</div>}
+      {next && (
+        <div className="text-xl font-semibold text-white/55 drop-shadow-[0_2px_6px_rgba(0,0,0,0.9)]">
+          {duelNames && <span className="mr-2 text-base font-black" style={{ color: DUEL_COLORS[(idx + 1) % 2] }}>{duelNames[(idx + 1) % 2]} :</span>}
+          {render(next, false)}
+        </div>
+      )}
     </div>
   );
 }

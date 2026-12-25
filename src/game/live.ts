@@ -10,8 +10,14 @@ export interface LiveState {
   songTime: number;
   duration: number;
   bpm: number;
+  /** Instant (s) du premier temps de la grille (chansons importées / studio). */
+  beatOffset: number;
+  /** Retard (s) de la voix détectée sur la musique (compensation de latence en cours). */
+  latency: number;
   /** Note cible en cours (ou prochaine pendant un silence), MIDI. */
   targetMidi: number | null;
+  /** La note cible est libre / rap : seule la présence de la voix compte, pas sa hauteur. */
+  targetFree: boolean;
   /** Note chantée détectée (MIDI fractionnaire) ou null. */
   sungMidi: number | null;
   cents: number | null;
@@ -37,7 +43,10 @@ export const live: LiveState = {
   songTime: 0,
   duration: 0,
   bpm: 100,
+  beatOffset: 0,
+  latency: 0,
   targetMidi: null,
+  targetFree: false,
   sungMidi: null,
   cents: null,
   grade: null,
@@ -55,7 +64,7 @@ export const live: LiveState = {
 
 export function resetLive(): void {
   Object.assign(live, {
-    songTime: 0, targetMidi: null, sungMidi: null, cents: null, grade: null, inRest: true, volume: 0,
+    songTime: 0, targetMidi: null, targetFree: false, sungMidi: null, cents: null, grade: null, inRest: true, volume: 0,
     hype: 0.3, quality: 0.2, combo: 0, multiplier: 1, score: 0, sustainPerfect: 0, chorus: false, celebrateAt: -1e9,
   });
 }
