@@ -36,6 +36,24 @@ test("une partie sans micro (chant auto) fait monter le score, pause comprise", 
   expect(errors).toEqual([]);
 });
 
+test("échauffement vocal : une minute d'exercices jouable comme une chanson", async ({ page }) => {
+  const errors = collectErrors(page);
+  await withSettings(page, { inputMode: "debug", autoSing: true, autoErrorCents: 10 });
+  await page.addInitScript(() => localStorage.setItem("stagevoice.range", JSON.stringify([55, 72])));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Jouer", exact: true }).click();
+  await page.getByRole("button", { name: /Nova/ }).click();
+  await page.getByRole("button", { name: /Choisir la chanson/ }).click();
+  // Calé sur la tessiture mémorisée (Sol3 – Do5).
+  await expect(page.getByText(/calé sur ta voix \(G3–C5\)/)).toBeVisible();
+  await page.getByText("Échauffement vocal", { exact: true }).first().click();
+  await page.getByRole("button", { name: /Chanter « Échauffement vocal »/ }).click();
+  await expect
+    .poll(async () => Number((await page.locator(".font-mono.text-5xl").first().innerText()).replace(/\D/g, "")), { timeout: 40_000 })
+    .toBeGreaterThan(0);
+  expect(errors).toEqual([]);
+});
+
 test("duel à deux : chacun sa ligne, scores séparés", async ({ page }) => {
   const errors = collectErrors(page);
   await withSettings(page, { inputMode: "debug", autoSing: true, autoErrorCents: 10 });

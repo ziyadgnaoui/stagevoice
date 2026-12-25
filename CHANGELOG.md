@@ -15,6 +15,7 @@
 - **Dictée vocale** dans le Studio : chanter par-dessus le morceau pour écrire les notes d'un passage.
 - **Coach vocal en direct** : de courts conseils pendant la chanson (plus haut ou plus bas d'après la justesse moyenne des dernières secondes, respirer avant une longue phrase, tenir une note longue, chanter quand la voix manque, encouragement après une série parfaite), au plus un toutes les 5 secondes. Désactivable dans les réglages.
 - **Duel à deux** au même micro : les joueurs chantent une ligne chacun leur tour (nom et couleur au-dessus des paroles, notes colorées par joueur, deux tableaux de score), puis l'écran de fin et la carte de concert désignent le vainqueur. Un duel ne compte ni pour les records ni pour la progression.
+- **Échauffement vocal** d'une minute, généré d'après la tessiture mesurée à la dernière chanson : tenues, gamme de cinq notes et arpège sur vocalises, chaque exercice remontant d'un demi-ton.
 - **Défi du jour** : une chanson de démo et un objectif tirés du calendrier (précision, combo, notes parfaites ou respirations, ajustés à la difficulté), une carte dans le menu pour le relever, une annonce dans les résultats (ou, si c'est raté, où vous en étiez) et une série de jours consécutifs.
 - **Le public chante avec vous** : chœur de foule synthétique sur les refrains quand la hype est haute.
 - **Progression et trophées** : comparaison avec la partie précédente (score, radar en pointillés, écart par axe), 16 trophées avec annonce à l'écran et vitrine dans le menu.
@@ -32,7 +33,7 @@
 
 ### Qualité
 
-- 112 tests unitaires (dont la précision de la transcription et des paroles sur des chansons de synthèse) et 10 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
+- 114 tests unitaires (dont la précision de la transcription et des paroles sur des chansons de synthèse) et 11 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
 
 ## 0.1.0 (19 décembre 2026)
 

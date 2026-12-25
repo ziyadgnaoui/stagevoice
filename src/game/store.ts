@@ -5,6 +5,7 @@ import type { ArtistId } from "./artists";
 import { loadLibrary, loadScores, saveLibrary, saveScores, deleteAudio, type BestScores } from "./persist";
 import { loadHistory, pushAttempt, useTrophies, type Attempt } from "./progress";
 import { challengeFor, dayKey, goalProgress, useDaily } from "./daily";
+import { buildWarmup, loadRange, saveRange, WARMUP_ID } from "./warmup";
 import type { DuelResult } from "./duel";
 import type { VocalProfile } from "./performance";
 import type { ScoreSnapshot } from "./scoring";
@@ -91,6 +92,8 @@ interface GameStore {
   artistId: ArtistId;
   songId: string;
   imported: Song[];
+  /** Échauffement vocal, calé sur la dernière tessiture mesurée. */
+  warmup: Song;
   bestScores: BestScores;
   settings: Settings;
   result: GameResult | null;
@@ -98,6 +101,8 @@ interface GameStore {
   runId: number;
 
   go(screen: Screen): void;
+  /** Recalcule l'échauffement d'après la dernière tessiture mesurée. */
+  refreshWarmup(): void;
   openCalibration(returnTo: Screen): void;
   setArtist(id: ArtistId): void;
   setSong(id: string): void;
@@ -109,7 +114,7 @@ interface GameStore {
   startRun(): void;
 }
 
-export const allSongs = (s: Pick<GameStore, "imported">): Song[] => [...DEMO_SONGS, ...s.imported];
+export const allSongs = (s: Pick<GameStore, "imported" | "warmup">): Song[] => [...DEMO_SONGS, s.warmup, ...s.imported];
 
 export const useGame = create<GameStore>((set, get) => ({
   screen: "menu",
@@ -117,6 +122,7 @@ export const useGame = create<GameStore>((set, get) => ({
   artistId: "pop",
   songId: DEMO_SONGS[0].id,
   imported: [],
+  warmup: buildWarmup(loadRange()),
   bestScores: {},
   settings: loadSettings(),
   result: null,
@@ -126,6 +132,7 @@ export const useGame = create<GameStore>((set, get) => ({
   openCalibration: (returnTo) => set({ screen: "calibration", calibrationReturn: returnTo }),
   setArtist: (artistId) => set({ artistId }),
   setSong: (songId) => set({ songId }),
+  refreshWarmup: () => set({ warmup: buildWarmup(loadRange()) }),
   updateSettings: (p) => {
     const settings = { ...get().settings, ...p };
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -149,6 +156,8 @@ export const useGame = create<GameStore>((set, get) => ({
   },
   recordResult: async (r) => {
     const prev = get().bestScores[r.songId];
+    // Tessiture mesurée au micro sur une vraie chanson : l'échauffement suivant s'y calera.
+    if (r.profile?.range && r.songId !== WARMUP_ID && !r.duel && get().settings.inputMode === "mic") saveRange(r.profile.range);
     // Un duel (deux voix) ne compte ni pour les records ni pour la progression individuelle,
     // et une partie à 0 point n'est pas un record.
     const isBest = !r.duel && r.score > 0 && (!prev || r.score > prev.score);

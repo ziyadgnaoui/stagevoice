@@ -53,6 +53,8 @@ function DuelSetup({
 export function SongSelect() {
   const state = useGame();
   const songs = allSongs(state);
+  // L'échauffement se recale sur la dernière tessiture mesurée.
+  useEffect(() => useGame.getState().refreshWarmup(), []);
   const { songId, setSong, go, bestScores, settings, startRun, openCalibration, removeSong, updateSettings } = state;
   const [importOpen, setImportOpen] = useState(false);
   const [studioMsg, setStudioMsg] = useState<string | null>(null);
