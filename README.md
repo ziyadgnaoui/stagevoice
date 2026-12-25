@@ -86,7 +86,7 @@ Menu principal → **✦ Studio** (ou « ✦ Créer depuis un MP3 » dans la sé
 
 1. **Choisissez le morceau** (MP3, WAV, OGG, M4A, FLAC, jusqu'à 12 min). Titre et artiste sont devinés depuis un nom de fichier « Artiste - Titre ».
 2. **Facultatif mais recommandé** : ajoutez la **piste voix isolée** (obtenue avec un séparateur de voix, par exemple le logiciel libre Ultimate Vocal Remover) ou cochez « déjà une voix seule » pour un enregistrement a cappella. La partition est alors nettement plus fiable.
-3. **Collez les paroles** (une ligne par phrase) : elles sont découpées en syllabes et posées automatiquement sur les notes. Sans paroles, les notes reçoivent « ♪ ».
+3. **Collez les paroles** (une ligne par phrase) ou ouvrez un fichier **`.lrc`** (paroles synchronisées, « [00:12.40] texte », format des paroles défilantes) : elles sont découpées en syllabes et posées automatiquement sur les notes. Avec un `.lrc`, chaque ligne est calée sur son horodatage, ce qui évite qu'une note mal détectée décale toute la suite. Le « e » muet est chanté sur sa propre note quand la mélodie en a une (« vil-le »), sinon fondu dans la syllabe (« ville »). Sans paroles, les notes reçoivent « ♪ ».
 4. **Choisissez le style** : **🎤 Chant** (notes jugées sur la justesse et le rythme) ou **🎙️ Rap** (voir ci-dessous).
 5. **Analyser le morceau** : quelques secondes plus tard, l'éditeur s'ouvre.
 
@@ -110,7 +110,7 @@ L'analyse se fait entièrement dans l'application (dans un *Web Worker*, sans bl
 
 - **🎤 Dictée vocale** : chantez la mélodie par-dessus le morceau (au casque de préférence) ; votre voix s'affiche en rose et, à la fin (Espace ou Échap), le studio écrit vos notes à la place de celles du passage chanté. La solution la plus fiable quand l'analyse automatique peine (morceau très chargé, chœurs).
 - **Mode tap** : la lecture tourne, maintenez **Espace** pendant chaque syllabe chantée ; le studio crée la note et prend la hauteur détectée. Idéal pour poser précisément les syllabes d'un passage rapide.
-- **Paroles…** : recolle d'autres paroles sur les notes existantes.
+- **Paroles…** : recolle d'autres paroles (texte ou `.lrc`) sur les notes existantes.
 - **Exporter** en UltraStar `.txt` (compatible UltraStar Deluxe, Vocaluxe, Performous) ou en JSON StageVoice, **Enregistrer** dans la bibliothèque, ou **Chanter maintenant ★**. Une chanson créée au studio peut être rouverte plus tard (lien « Studio » dans la sélection).
 
 **Fiabilité mesurée** (tests automatiques sur des chansons de synthèse avec voix « chantée », formants, vibrato et consonnes) :
@@ -120,6 +120,12 @@ L'analyse se fait entièrement dans l'application (dans un *Web Worker*, sans bl
 | Voix seule | 0,96 à 1,00 | ~16 ms |
 | Voix mixée avec batterie, basse et nappes | 0,86 à 0,89 | ~25 ms |
 | Tempo | exact à moins de 1,5 % | |
+
+| Paroles posées (mêmes chansons) | Texte seul | Avec un `.lrc` |
+| --- | --- | --- |
+| Débuts de ligne au bon moment, voix seule ou mixée | 100 % | 100 % |
+| Débuts de ligne au bon moment, voix noyée dans la musique | 71 à 88 % | 100 % |
+| Syllabes sur la bonne note, voix seule | 88 à 100 % (37 à 66 % avant la gestion du « e » muet) | identique |
 
 **🎙️ Mode Rap** : dans le rap, la hauteur glisse sans cesse et compte peu ; ce qui compte, c'est le placement des syllabes (le *flow*). En mode Rap, le studio découpe la voix en syllabes d'après son énergie (creux entre les voyelles, silences des consonnes) au lieu de chercher des paliers de hauteur, et chaque syllabe devient une note *libre* : en jeu, elle est réussie si vous rappez au bon moment, quelle que soit la hauteur (« FLOW » sur la jauge de justesse, notes cyan en pointillés sur la piste). Sur un rappeur de synthèse (syllabes enchaînées, intonation parlée, consonnes) :
 
@@ -194,7 +200,7 @@ src/game/        session.ts (boucle 60 Hz), scoring.ts (score, combo, hype, resp
                  playing → results, studio), live.ts (état temps réel partagé), artists.ts, persist.ts, devices.ts
 src/transcribe/  moteur MP3 → partition : dsp.ts (FFT, médianes, Otsu), spectrum.ts (STFT, centre
                  stéréo, HPSS), melody.ts (saillance, Viterbi, voisement), tempo.ts, notes.ts
-                 (segmentation, tonalité, quantification), syllables.ts, align.ts (paroles),
+                 (segmentation, tonalité, quantification), syllables.ts, align.ts (paroles), lrc.ts,
                  ultrastar.ts (export), pipeline.ts, worker.ts + client.ts (Web Worker)
 src/studio/      store.ts (état de l'éditeur, annuler/rétablir), preview.ts (lecture + voix guide),
                  dictation.ts (dictée vocale : voix du micro → notes)
@@ -222,8 +228,8 @@ Choix techniques :
 
 ## Tests
 
-- **Unitaires** (`npm test`, Vitest, 99 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
-- **De bout en bout** (`npm run test:e2e`, Playwright) : le jeu compilé est piloté dans Chrome avec un **micro simulé** (fichier WAV) : menu et défi du jour, partie sans micro avec pause, partie complète au micro jusqu'aux résultats avec réécoute, téléchargement et carte de concert, duel à deux, Studio (audio → partition → export UltraStar vérifié note à note → partie), mode Rap, dictée vocale et calibration. Chrome ou Edge doit être installé (`PW_CHANNEL=msedge` pour Edge).
+- **Unitaires** (`npm test`, Vitest, 107 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
+- **De bout en bout** (`npm run test:e2e`, Playwright) : le jeu compilé est piloté dans Chrome avec un **micro simulé** (fichier WAV) : menu et défi du jour, partie sans micro avec pause, partie complète au micro jusqu'aux résultats avec réécoute, téléchargement et carte de concert, duel à deux, Studio (audio → partition → export UltraStar vérifié note à note → partie), paroles `.lrc`, mode Rap, dictée vocale et calibration. Chrome ou Edge doit être installé (`PW_CHANNEL=msedge` pour Edge).
 - **CI GitHub Actions** : typecheck, tests unitaires, builds, audit des dépendances et tests de bout en bout à chaque pull request.
 
 ## Chansons de démo (paroles et mélodies originales)

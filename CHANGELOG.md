@@ -10,6 +10,8 @@
 - **Carte de concert** : une image à partager (photo de la scène 3D, score, rang, profil vocal, trophées), en un clic depuis les résultats.
 - **Test de latence automatique** dans la calibration (clics joués et réécoutés par le micro, ou tapés dans les mains au casque).
 - **Mode Rap** dans le Studio : la voix est découpée en syllabes d'après son énergie, et chaque syllabe est jugée sur le rythme (le *flow*) plutôt que sur la hauteur. 90 à 100 % des syllabes bien placées sur un rappeur de synthèse, contre 72 à 86 % en mode Chant. En jeu, « FLOW » remplace la note cible et les syllabes rap ont leur propre style sur la piste.
+- **Paroles synchronisées `.lrc`** dans le Studio : chaque ligne est calée sur son horodatage (titre et artiste repris du fichier). Sur une voix noyée dans la musique, les débuts de ligne passent de 71–88 % à 100 % au bon moment.
+- **« e » muet chanté ou non** : « vil-le » sur deux notes quand la mélodie les a, « ville » sinon. Syllabes sur la bonne note avec une voix seule : 88 à 100 % (contre 37 à 66 %).
 - **Dictée vocale** dans le Studio : chanter par-dessus le morceau pour écrire les notes d'un passage.
 - **Coach vocal en direct** : de courts conseils pendant la chanson (plus haut ou plus bas d'après la justesse moyenne des dernières secondes, respirer avant une longue phrase, tenir une note longue, chanter quand la voix manque, encouragement après une série parfaite), au plus un toutes les 5 secondes. Désactivable dans les réglages.
 - **Duel à deux** au même micro : les joueurs chantent une ligne chacun leur tour (nom et couleur au-dessus des paroles, notes colorées par joueur, deux tableaux de score), puis l'écran de fin et la carte de concert désignent le vainqueur. Un duel ne compte ni pour les records ni pour la progression.
@@ -29,7 +31,7 @@
 
 ### Qualité
 
-- 99 tests unitaires (dont la précision de la transcription sur des chansons de synthèse) et 8 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
+- 107 tests unitaires (dont la précision de la transcription et des paroles sur des chansons de synthèse) et 9 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
 
 ## 0.1.0 (19 décembre 2026)
 

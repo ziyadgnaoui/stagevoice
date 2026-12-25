@@ -96,3 +96,32 @@ test("Studio : dictée vocale au micro (simulé)", async ({ page }) => {
   expect(dictated).toBeGreaterThanOrEqual(4);
   expect(errors).toEqual([]);
 });
+
+test("Studio : paroles synchronisées (.lrc), chaque ligne calée sur son horodatage", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = collectErrors(page);
+  await withSettings(page, { inputMode: "debug", autoSing: true });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Studio/ }).click();
+
+  // Fichier de paroles LRC chargé d'abord : il donne le titre et l'artiste.
+  const lrc = "[ti:Gamme LRC]\n[ar:Testeur]\n[00:00.90]Do ré mi fa\n[00:03.90]sol la si do\n";
+  await page.getByLabel("Fichier de paroles").setInputFiles({ name: "gamme.lrc", mimeType: "text/plain", buffer: Buffer.from(lrc, "utf8") });
+  await expect(page.getByText(/Paroles synchronisées \(LRC\) : 2 lignes/)).toBeVisible();
+
+  const scale = [60, 62, 64, 65, 67, 69, 71, 72];
+  const notes = scale.map((midi, i) => ({ midi, start: 1 + i * 0.75, dur: 0.6 }));
+  const wav = toWav(renderVoice(notes, 8, 44100), 44100);
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "Testeur - Gamme.wav", mimeType: "audio/wav", buffer: wav });
+  await page.getByLabel(/déjà une voix seule/).check();
+  await page.getByRole("button", { name: "Analyser le morceau" }).click();
+  await expect(page.getByRole("button", { name: /Lecture/ })).toBeVisible({ timeout: 60_000 });
+
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Exporter UltraStar" }).click()]);
+  const txt = readFileSync(await download.path(), "utf8");
+  expect(txt).toContain("#TITLE:Gamme LRC");
+  // Une seule coupure de ligne, juste avant « sol ».
+  expect(txt.match(/^- \d+/gm)?.length).toBe(1);
+  expect(txt).toMatch(/^- \d+[^\n]*\n[:*F] \d+ \d+ -?\d+ +sol\r?$/m);
+  expect(errors).toEqual([]);
+});

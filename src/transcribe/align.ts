@@ -1,6 +1,7 @@
 import type { NoteType } from "../data/types";
+import { parseLrc, type LrcLine } from "./lrc";
 import type { DraftNote } from "./notes";
-import type { Syllable } from "./syllables";
+import { parseLyrics, type Syllable } from "./syllables";
 
 export interface LyricNote extends DraftNote {
   lyric: string;
@@ -60,7 +61,8 @@ export function alignLyrics(notes: DraftNote[], syl: Syllable[]): { notes: Lyric
     for (let j = 0; j <= S; j++) {
       const here = i * W + j;
       if (D[here] === Infinity) continue;
-      if (j < S) relax(here, here + 1, 1.6, SKIP);
+      // Un « e » muet facultatif peut rester sans note presque gratuitement (il est alors chanté avec la syllabe précédente).
+      if (j < S) relax(here, here + 1, syl[j].optional ? 0.12 : 1.6, SKIP);
       if (i === N) continue;
       const nextRow = (i + 1) * W + j;
       relax(here, nextRow, 0.6 + 0.6 * notes[i].conf + 0.8 * Math.min(1, dur(i) / 0.5), DROP);
@@ -100,10 +102,15 @@ export function alignLyrics(notes: DraftNote[], syl: Syllable[]): { notes: Lyric
   const out: LyricNote[] = [];
   const stats: AlignStats = { unplaced: 0, dropped: 0, splits: 0, melismas: 0 };
   const text = (k: number) => (syl[k].wordStart ? syl[k].text : `~${syl[k].text}`);
+  /** Note portant chaque syllabe (indice dans out), pour y recoller un « e » muet non chanté. */
+  const noteOf = new Map<number, number>();
   for (const o of ops) {
     const n = notes[o.i];
-    if (o.code === SKIP) stats.unplaced++;
-    else if (o.code === DROP) stats.dropped++;
+    if (o.code === SKIP) {
+      const prev = noteOf.get(o.j - 1);
+      if (syl[o.j].optional && prev !== undefined) out[prev] = { ...out[prev], lyric: out[prev].lyric + syl[o.j].text };
+      else if (!syl[o.j].optional) stats.unplaced++;
+    } else if (o.code === DROP) stats.dropped++;
     else if (o.code === MELISMA) {
       stats.melismas++;
       out.push({ ...n, lyric: "~" });
@@ -113,6 +120,7 @@ export function alignLyrics(notes: DraftNote[], syl: Syllable[]): { notes: Lyric
       const step = (n.end - n.start) / k;
       for (let q = 0; q < k; q++) {
         const s = syl[o.j + q];
+        noteOf.set(o.j + q, out.length);
         out.push({
           ...n,
           start: n.start + q * step,
@@ -125,6 +133,66 @@ export function alignLyrics(notes: DraftNote[], syl: Syllable[]): { notes: Lyric
     }
   }
   return { notes: out, stats };
+}
+
+/** Avance (s) tolérée d'une voix sur l'horodatage de sa ligne, et durée maximale d'une ligne. */
+const LINE_LEAD = 0.35;
+const LINE_MAX = 12;
+
+/**
+ * Paroles synchronisées (LRC) : chaque ligne n'est alignée que sur les notes qui commencent entre
+ * son horodatage et celui de la ligne suivante. Une note manquée ou parasite ne décale donc plus
+ * les paroles des lignes suivantes. Les notes hors de toute ligne (intro, pont instrumental) sont retirées.
+ */
+export function alignLyricsTimed(notes: DraftNote[], lines: LrcLine[]): { notes: LyricNote[]; stats: AlignStats } {
+  const out: LyricNote[] = [];
+  const stats: AlignStats = { unplaced: 0, dropped: 0, splits: 0, melismas: 0 };
+  const sorted = [...notes].sort((a, b) => a.start - b.start);
+  let k = 0;
+  for (let li = 0; li < lines.length; li++) {
+    const from = lines[li].time - LINE_LEAD;
+    const next = li + 1 < lines.length ? lines[li + 1].time - LINE_LEAD : Infinity;
+    const to = Math.min(next, lines[li].time + LINE_MAX);
+    while (k < sorted.length && sorted[k].start < from) {
+      stats.dropped++;
+      k++;
+    }
+    const chunk: DraftNote[] = [];
+    while (k < sorted.length && sorted[k].start < to) chunk.push(sorted[k++]);
+    const syl = parseLyrics(lines[li].text, { sungMuteE: true });
+    if (!syl.length) {
+      stats.dropped += chunk.length;
+      continue;
+    }
+    const r = alignLyrics(chunk, syl);
+    stats.unplaced += r.stats.unplaced;
+    stats.dropped += r.stats.dropped;
+    stats.splits += r.stats.splits;
+    stats.melismas += r.stats.melismas;
+    r.notes.forEach((n, q) => out.push(q === 0 && out.length > 0 ? { ...n, newLine: true } : n));
+  }
+  stats.dropped += sorted.length - k;
+  return { notes: out, stats };
+}
+
+/**
+ * Pose des paroles sur des notes : texte libre (une ligne par phrase) ou paroles synchronisées LRC,
+ * dont chaque ligne est alors calée sur son horodatage. Sans paroles : ♪ sur chaque note.
+ */
+export function placeLyrics(
+  notes: DraftNote[],
+  text: string,
+): { notes: LyricNote[]; stats: AlignStats | null; syllables: number; timedLines: number } {
+  const lrc = parseLrc(text);
+  if (lrc) {
+    const r = alignLyricsTimed(notes, lrc.lines);
+    const syllables = lrc.lines.reduce((s, l) => s + parseLyrics(l.text).length, 0);
+    return { ...r, syllables, timedLines: lrc.lines.filter((l) => l.text).length };
+  }
+  const syl = parseLyrics(text, { sungMuteE: true });
+  if (!syl.length) return { notes: placeholderLyrics(notes), stats: null, syllables: 0, timedLines: 0 };
+  const r = alignLyrics(notes, syl);
+  return { ...r, syllables: syl.filter((s) => !s.optional).length, timedLines: 0 };
 }
 
 /** Sans paroles : une note de musique par note, lignes coupées aux respirations. */

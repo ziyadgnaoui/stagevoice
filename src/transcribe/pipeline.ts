@@ -1,11 +1,10 @@
 import type { Difficulty, Song, SongNote } from "../data/types";
-import { alignLyrics, placeholderLyrics, type AlignStats, type LyricNote } from "./align";
+import { placeLyrics, type AlignStats, type LyricNote } from "./align";
 import { resampleLinear } from "./dsp";
 import { extractMelody } from "./melody";
 import { cleanupNotes, estimateKey, estimateTuning, fixOctaves, quantizeNotes, segmentNotes, snapToScale, type KeyEstimate } from "./notes";
 import { segmentRap } from "./rap";
 import { ANALYSIS_SR, computeSpectrogram } from "./spectrum";
-import { parseLyrics } from "./syllables";
 import { estimateTempo } from "./tempo";
 
 export interface AudioChannels {
@@ -52,6 +51,8 @@ export interface TranscribeResult {
     voicedRatio: number;
     syllables: number;
     align: AlignStats | null;
+    /** Lignes de paroles synchronisées (LRC) utilisées pour l'alignement, 0 sinon. */
+    timedLines: number;
     elapsedMs: number;
   };
 }
@@ -109,14 +110,9 @@ export function transcribe(
   progress?.("notes", 1);
 
   progress?.("paroles", 0);
-  const syl = parseLyrics(opts.lyrics ?? "");
-  let lyricNotes: LyricNote[];
-  let alignStats: AlignStats | null = null;
-  if (syl.length) {
-    const r = alignLyrics(notes, syl);
-    lyricNotes = r.notes;
-    alignStats = r.stats;
-  } else lyricNotes = placeholderLyrics(notes);
+  // Texte libre ou paroles synchronisées (LRC, chaque ligne calée sur son horodatage).
+  const placed = placeLyrics(notes, opts.lyrics ?? "");
+  const lyricNotes = placed.notes;
   if (rap) for (const n of lyricNotes) n.type = "freestyle";
   progress?.("paroles", 1);
 
@@ -137,7 +133,7 @@ export function transcribe(
     tuningCents: Math.round(tuning * 100),
     duration: voice.left.length / ANALYSIS_SR,
     contour: { fps, midi: contour, raw },
-    stats: { voicedRatio: voicedCount / Math.max(1, track.frames), syllables: syl.length, align: alignStats, elapsedMs: Date.now() - t0 },
+    stats: { voicedRatio: voicedCount / Math.max(1, track.frames), syllables: placed.syllables, align: placed.stats, timedLines: placed.timedLines, elapsedMs: Date.now() - t0 },
   };
 }
 

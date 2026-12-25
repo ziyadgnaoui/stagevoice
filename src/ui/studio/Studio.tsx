@@ -7,7 +7,8 @@ import { readAudio, storeAudio } from "../../game/persist";
 import { useTrophies } from "../../game/progress";
 import { useGame } from "../../game/store";
 import type { Song } from "../../data/types";
-import { alignLyrics, type LyricNote } from "../../transcribe/align";
+import { placeLyrics, type LyricNote } from "../../transcribe/align";
+import { parseLrc } from "../../transcribe/lrc";
 import { decodeForAnalysis, runTranscription } from "../../transcribe/client";
 import { toSong, type TranscribeStage } from "../../transcribe/pipeline";
 import { parseLyrics, type Syllable } from "../../transcribe/syllables";
@@ -119,6 +120,18 @@ function ImportPanel() {
   const [progress, setProgress] = useState<Progress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const syllables = useMemo(() => parseLyrics(lyrics).length, [lyrics]);
+  const lrcLines = useMemo(() => parseLrc(lyrics)?.lines.filter((l) => l.text).length ?? 0, [lyrics]);
+
+  /** Paroles depuis un fichier texte ou LRC (titre et artiste repris des balises [ti:] / [ar:]). */
+  const loadLyricsFile = async (f: File | null) => {
+    if (!f) return;
+    if (f.size > 512 * 1024) return setError("Fichier de paroles trop gros (512 Ko maximum).");
+    const text = await f.text();
+    setLyrics(text);
+    const lrc = parseLrc(text);
+    if (lrc?.title && !title) setTitle(lrc.title);
+    if (lrc?.artist && !artist) setArtist(lrc.artist);
+  };
 
   const pickMain = (f: File | null) => {
     setMain(f);
@@ -211,15 +224,34 @@ function ImportPanel() {
               </label>
             </div>
             <div className="flex flex-col">
-              <label className="mb-1 text-sm font-semibold">Paroles (facultatif)</label>
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className="text-sm font-semibold">Paroles (facultatif)</label>
+                <label className="cursor-pointer text-xs text-cyan-300 hover:text-cyan-200">
+                  📄 Ouvrir un fichier .lrc ou .txt
+                  <input
+                    type="file"
+                    accept=".lrc,.txt,text/plain"
+                    className="hidden"
+                    aria-label="Fichier de paroles"
+                    onChange={(e) => {
+                      void loadLyricsFile(e.target.files?.[0] ?? null);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+              </div>
               <textarea
                 className="min-h-[14rem] flex-1 rounded-xl border border-white/15 bg-black/40 p-3 text-sm outline-none focus:border-fuchsia-400"
-                placeholder={"Une ligne par phrase chantée, par exemple :\nJe chante sous la lumière\nEt la nuit danse avec moi"}
+                placeholder={"Une ligne par phrase chantée, par exemple :\nJe chante sous la lumière\nEt la nuit danse avec moi\n\nParoles synchronisées acceptées (.lrc) :\n[00:12.40] Je chante sous la lumière"}
                 value={lyrics}
                 onChange={(e) => setLyrics(e.target.value)}
               />
               <div className="mt-1 text-xs text-white/50">
-                {syllables ? `${syllables} syllabes : elles seront posées automatiquement sur les notes.` : "Sans paroles, chaque note affichera ♪ (tu pourras les ajouter ensuite)."}
+                {lrcLines
+                  ? `Paroles synchronisées (LRC) : ${lrcLines} lignes, chacune sera calée sur son horodatage. Plus fiable sur un morceau chargé.`
+                  : syllables
+                    ? `${syllables} syllabes : elles seront posées automatiquement sur les notes.`
+                    : "Sans paroles, chaque note affichera ♪ (tu pourras les ajouter ensuite)."}
               </div>
             </div>
           </div>
@@ -360,7 +392,7 @@ function Editor() {
     // Toute la chanson redictée : on repose les paroles automatiquement.
     const syl = parseLyrics(s.lyrics);
     const full = kept.length === 0 && syl.length > 0;
-    if (full) merged = alignLyrics(merged, syl).notes;
+    if (full) merged = placeLyrics(merged, s.lyrics).notes;
     const next = withIds(merged);
     s.commit(
       next,
@@ -754,22 +786,22 @@ function LyricsDialog({ onClose }: { onClose: () => void }) {
   const [info, setInfo] = useState<string | null>(null);
   const count = useMemo(() => parseLyrics(text).length, [text]);
   const apply = () => {
-    const syl = parseLyrics(text);
     st.setLyrics(text);
-    if (!syl.length) return onClose();
-    const { notes, stats } = alignLyrics(st.notes, syl);
+    if (!parseLyrics(text).length) return onClose();
+    const { notes, stats, syllables, timedLines } = placeLyrics(st.notes, text);
     st.commit(withIds(notes), []);
     setInfo(
-      `${syl.length} syllabes posées sur ${notes.length} notes` +
-        (stats.unplaced ? ` · ${stats.unplaced} sans note (à placer en mode tap)` : "") +
-        (stats.dropped ? ` · ${stats.dropped} note(s) parasite(s) retirée(s)` : ""),
+      `${syllables} syllabes posées sur ${notes.length} notes` +
+        (timedLines ? ` · ${timedLines} lignes calées sur leur horodatage (LRC)` : "") +
+        (stats?.unplaced ? ` · ${stats.unplaced} sans note (à placer en mode tap)` : "") +
+        (stats?.dropped ? ` · ${stats.dropped} note(s) parasite(s) retirée(s)` : ""),
     );
   };
   return (
     <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/60">
       <Panel className="w-[min(46rem,95%)] space-y-3">
         <div className="text-xl font-black">Paroles</div>
-        <p className="text-sm text-white/60">Une ligne par phrase chantée. Les syllabes sont calculées puis posées sur les notes (les débuts de ligne se calent sur les respirations).</p>
+        <p className="text-sm text-white/60">Une ligne par phrase chantée. Les syllabes sont calculées puis posées sur les notes (les débuts de ligne se calent sur les respirations). Des paroles synchronisées .lrc (« [00:12.40] texte ») calent chaque ligne sur son horodatage.</p>
         <textarea className="h-72 w-full rounded-xl border border-white/15 bg-black/40 p-3 text-sm outline-none focus:border-fuchsia-400" value={text} onChange={(e) => setText(e.target.value)} />
         <div className="flex items-center justify-between">
           <span className="text-xs text-white/50">{info ?? `${count} syllabes · ${st.notes.length} notes`}</span>

@@ -11,6 +11,8 @@ export interface Syllable {
   wordStart: boolean;
   /** Première syllabe d'une ligne de paroles. */
   lineStart: boolean;
+  /** « e » muet final (vil-le, lu-ne) : chanté sur sa propre note ou non, selon la mélodie. */
+  optional?: boolean;
 }
 
 const VOWELS = new Set("aeiouyàâäéèêëîïôöûùüÿæœ".split(""));
@@ -38,6 +40,17 @@ function vowelMask(w: string): boolean[] {
 
 /** Syllabes d'un mot sans ponctuation. */
 export function syllabifyWord(word: string): string[] {
+  const { parts, muteTail } = splitWord(word);
+  // « e » muet final (e, es) : chanté avec la syllabe précédente.
+  if (muteTail) {
+    const tail = parts.pop()!;
+    parts[parts.length - 1] += tail;
+  }
+  return parts;
+}
+
+/** Découpe brute d'un mot ; muteTail = la dernière syllabe est un « e » muet (le, ne, res…). */
+function splitWord(word: string): { parts: string[]; muteTail: boolean } {
   const w = word.toLowerCase();
   const isV = vowelMask(w);
   // Noyaux vocaliques : suites de voyelles, coupées sur les hiatus (é+voyelle, ï, ü, ë).
@@ -52,7 +65,7 @@ export function syllabifyWord(word: string): string[] {
     nuclei.push([i, j]);
     i = j;
   }
-  if (nuclei.length <= 1) return [word];
+  if (nuclei.length <= 1) return { parts: [word], muteTail: false };
   const cuts: number[] = [];
   for (let k = 0; k + 1 < nuclei.length; k++) {
     const c0 = nuclei[k][1];
@@ -76,18 +89,18 @@ export function syllabifyWord(word: string): string[] {
     prev = c;
   }
   parts.push(word.slice(prev));
-  // « e » muet final (e, es) : chanté avec la syllabe précédente.
-  const last = parts[parts.length - 1].toLowerCase();
-  if (parts.length >= 2 && /^[^aeiouyàâäéèêëîïôöûùüÿæœ]*e?s?$/.test(last) && /e/.test(last) && !/[éèê]/.test(last)) {
-    const tail = parts.pop()!;
-    parts[parts.length - 1] += tail;
-  }
-  return parts.filter((p) => p.length > 0);
+  const kept = parts.filter((p) => p.length > 0);
+  const last = kept[kept.length - 1].toLowerCase();
+  const muteTail = kept.length >= 2 && /^[^aeiouyàâäéèêëîïôöûùüÿæœ]*e?s?$/.test(last) && /e/.test(last) && !/[éèê]/.test(last);
+  return { parts: kept, muteTail };
 }
 
-/** Découpe un « mot » brut (avec ponctuation, traits d'union) en syllabes affichables. */
-function syllabifyToken(token: string): string[] {
-  const out: string[] = [];
+/**
+ * Découpe un « mot » brut (avec ponctuation, traits d'union) en syllabes affichables.
+ * sungMuteE : le « e » muet final devient une syllabe facultative (pour l'alignement sur la mélodie).
+ */
+function syllabifyToken(token: string, sungMuteE = false): { text: string; optional: boolean }[] {
+  const out: { text: string; optional: boolean }[] = [];
   const pieces = token.split(/(?<=-)/); // peut-être -> ["peut-", "être"]
   for (const piece of pieces) {
     let a = 0;
@@ -96,20 +109,22 @@ function syllabifyToken(token: string): string[] {
     while (b > a && !isLetter(piece[b - 1])) b--;
     const core = piece.slice(a, b);
     if (!core) {
-      if (out.length) out[out.length - 1] += piece;
-      else if (piece.trim()) out.push(piece);
+      if (out.length) out[out.length - 1].text += piece;
+      else if (piece.trim()) out.push({ text: piece, optional: false });
       continue;
     }
-    const syl = syllabifyWord(core);
+    const split = splitWord(core);
+    const syl = sungMuteE || !split.muteTail ? split.parts : syllabifyWord(core);
+    const optionalLast = sungMuteE && split.muteTail;
     syl[0] = piece.slice(0, a) + syl[0];
     syl[syl.length - 1] += piece.slice(b);
-    out.push(...syl);
+    syl.forEach((text, i) => out.push({ text, optional: optionalLast && i === syl.length - 1 }));
   }
   return out;
 }
 
 /** Texte libre (une ligne par phrase chantée) -> syllabes. Ignore les repères [Refrain], (x2)… */
-export function parseLyrics(text: string): Syllable[] {
+export function parseLyrics(text: string, opts: { sungMuteE?: boolean } = {}): Syllable[] {
   const out: Syllable[] = [];
   for (const rawLine of text.split(/\r?\n/)) {
     const line = rawLine.replace(/\[[^\]]*\]/g, " ").replace(/\((?:x|×)\s*\d+\)/gi, " ").trim();
@@ -121,9 +136,9 @@ export function parseLyrics(text: string): Syllable[] {
         if (out.length && !lineStart) out[out.length - 1].text += ` ${token}`;
         continue;
       }
-      const syl = syllabifyToken(token);
-      syl.forEach((text, i) => {
-        out.push({ text, wordStart: i === 0, lineStart });
+      const syl = syllabifyToken(token, opts.sungMuteE);
+      syl.forEach((s, i) => {
+        out.push({ text: s.text, wordStart: i === 0, lineStart, ...(s.optional ? { optional: true } : {}) });
         lineStart = false;
       });
     }
