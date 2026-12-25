@@ -11,6 +11,7 @@ import { songToJson, songToUltraStar } from "../../transcribe/ultrastar";
 import { StudioPreview } from "../../studio/preview";
 import { useStudio, withIds, type StudioNote } from "../../studio/store";
 import { Button, Panel } from "../common";
+import { downloadBlob, safeFileName } from "../download";
 import { PianoRoll, type TapState } from "./PianoRoll";
 
 const STAGES: Record<TranscribeStage, { label: string; from: number; to: number }> = {
@@ -30,18 +31,7 @@ function guessMeta(fileName: string): { title: string; artist: string } {
 }
 
 function download(name: string, text: string, type: string) {
-  const url = URL.createObjectURL(new Blob([text], { type }));
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(url), 2000);
-}
-
-function safeFileName(s: string): string {
-  return s.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 80) || "partition";
+  downloadBlob(name, new Blob([text], { type }));
 }
 
 /** Écran « Studio de création » : MP3 -> partition, puis édition. */
@@ -446,7 +436,7 @@ function Editor() {
     game.go("menu");
   };
 
-  const baseName = safeFileName(`${st.meta.artist ? st.meta.artist + " - " : ""}${st.meta.title}`);
+  const baseName = safeFileName(`${st.meta.artist ? st.meta.artist + " - " : ""}${st.meta.title}`, "partition");
 
   return (
     <div className="flex h-full flex-col gap-3 p-4">

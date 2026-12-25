@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { getAudioContext } from "../audio/context";
 import { decodeAudio } from "../audio/player";
 import type { Grade } from "../audio/pitchMath";
-import { applyVoiceSettings, debugVoice, ensureMic, gameVoice } from "../game/devices";
+import { applyVoiceSettings, debugVoice, ensureMic, gameVoice, mic } from "../game/devices";
 import { live } from "../game/live";
 import { readAudio } from "../game/persist";
 import { computeProfile } from "../game/performance";
@@ -81,6 +81,7 @@ export function PlayScreen() {
         guideVolume: audio ? 0 : s.guideVolume,
         musicVolume: s.musicVolume,
         latency: useGame.getState().settings.inputMode === "mic" ? estimateMicLatency() + s.latencyMs / 1000 : 0,
+        voiceNode: useGame.getState().settings.inputMode === "mic" ? mic.output : null,
         onVerdict: (v, golden) => {
           verdicts.current.set(v.noteIdx, v.grade);
           const id = performance.now() + Math.random();

@@ -60,6 +60,11 @@ export class MicInput implements VoiceSource {
     this.source.connect(this.gain).connect(this.analyser);
   }
 
+  /** Signal du micro après le gain (pour l'enregistrement de la prise). */
+  get output(): AudioNode | null {
+    return this.gain;
+  }
+
   setGain(value: number): void {
     if (this.gain) this.gain.gain.value = value;
   }

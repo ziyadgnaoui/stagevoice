@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { noteName } from "../audio/pitchMath";
+import { takeExtension, useTake } from "../audio/take";
 import { isSingable, type Song } from "../data/types";
 import { artistById } from "../game/artists";
 import type { VocalProfile } from "../game/performance";
 import { allSongs, useGame, type GameResult } from "../game/store";
 import { Button, Panel } from "./common";
+import { downloadBlob, safeFileName } from "./download";
 
 const RANK_COLOR: Record<string, string> = { S: "#ffd24a", A: "#4ade80", B: "#38bdf8", C: "#c084fc", D: "#f87171" };
 
@@ -167,9 +169,94 @@ function Radar({ axes }: { axes: VocalProfile["axes"] }) {
   );
 }
 
+/** Plage de temps affichée par le graphique (de la première à la dernière note). */
+function graphRange(song: Song): [number, number] {
+  const notes = song.notes.filter(isSingable);
+  if (!notes.length) return [0, 1];
+  const last = notes[notes.length - 1];
+  return [notes[0].start - 0.5, last.start + last.duration + 0.5];
+}
+
+/**
+ * Réécoute de la prise enregistrée pendant la partie, synchronisée avec le
+ * graphique : une tête de lecture le parcourt et un clic sur la courbe saute au passage.
+ */
+function useReplay(song: Song) {
+  const take = useTake((s) => s.take);
+  const audio = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [pos, setPos] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (!take) return;
+    const a = new Audio(take.url);
+    a.preload = "auto";
+    audio.current = a;
+    let raf = 0;
+    const tick = () => {
+      setPos(a.currentTime + take.offset);
+      raf = requestAnimationFrame(tick);
+    };
+    const onPlay = () => {
+      setPlaying(true);
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(tick);
+    };
+    const onStop = () => {
+      setPlaying(false);
+      cancelAnimationFrame(raf);
+    };
+    const onEnd = () => {
+      onStop();
+      setPos(null);
+    };
+    a.addEventListener("play", onPlay);
+    a.addEventListener("pause", onStop);
+    a.addEventListener("ended", onEnd);
+    return () => {
+      cancelAnimationFrame(raf);
+      a.pause();
+      a.removeEventListener("play", onPlay);
+      a.removeEventListener("pause", onStop);
+      a.removeEventListener("ended", onEnd);
+      audio.current = null;
+      setPlaying(false);
+      setPos(null);
+    };
+  }, [take]);
+
+  const toggle = () => {
+    const a = audio.current;
+    if (!a) return;
+    if (a.paused) {
+      // Démarre au début du chant plutôt que pendant le décompte.
+      if (pos === null && take) a.currentTime = Math.max(0, graphRange(song)[0] - take.offset - 1);
+      void a.play();
+    } else a.pause();
+  };
+
+  const seek = (songTime: number) => {
+    const a = audio.current;
+    if (!a || !take) return;
+    a.currentTime = Math.max(0, songTime - take.offset - 0.4);
+    void a.play();
+  };
+
+  const download = () => {
+    if (!take) return;
+    downloadBlob(`StageVoice - ${safeFileName(song.title, "prestation")}.${takeExtension(take.mime)}`, take.url);
+  };
+
+  return { take, playing, pos, toggle, seek, download };
+}
+
 /** Toute la chanson d'un coup d'œil : notes visées et voix chantée (ramenée à l'octave de la note). */
 function PerformanceGraph({ song, result }: { song: Song; result: GameResult }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const [t0, t1] = useMemo(() => graphRange(song), [song]);
+  const replay = useReplay(song);
+  const micMode = useGame((s) => s.settings.inputMode === "mic");
+  const pending = useTake((s) => s.pending);
   useEffect(() => {
     const canvas = ref.current;
     if (!canvas) return;
@@ -182,8 +269,6 @@ function PerformanceGraph({ song, result }: { song: Song; result: GameResult }) 
     ctx.scale(dpr, dpr);
     const notes = song.notes.filter(isSingable);
     if (!notes.length) return;
-    const t0 = notes[0].start - 0.5;
-    const t1 = notes[notes.length - 1].start + notes[notes.length - 1].duration + 0.5;
     const mids = notes.map((n) => n.midi);
     const lo = Math.min(...mids) - 3;
     const hi = Math.max(...mids) + 3;
@@ -217,17 +302,47 @@ function PerformanceGraph({ song, result }: { song: Song; result: GameResult }) 
       }
       prev = pt;
     }
-  }, [song, result]);
+  }, [song, result, t0, t1]);
+
+  const head = replay.pos !== null && replay.pos >= t0 && replay.pos <= t1 ? ((replay.pos - t0) / (t1 - t0)) * 100 : null;
+  const onClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!replay.take) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    replay.seek(t0 + ((e.clientX - r.left) / r.width) * (t1 - t0));
+  };
   return (
     <div>
-      <div className="mb-1 flex items-center justify-between text-xs text-white/50">
-        <span className="font-bold uppercase tracking-[0.25em] text-white/60">Ta prestation</span>
+      <div className="mb-1 flex flex-wrap items-center justify-between gap-2 text-xs text-white/50">
+        <div className="flex items-center gap-3">
+          <span className="font-bold uppercase tracking-[0.25em] text-white/60">Ta prestation</span>
+          {replay.take ? (
+            <>
+              <button
+                onClick={replay.toggle}
+                className="rounded-full bg-gradient-to-r from-pink-500 to-cyan-400 px-3 py-1 text-xs font-bold text-white shadow-[0_0_14px_rgba(236,72,153,0.45)] transition hover:brightness-110"
+              >
+                {replay.playing ? "⏸ Pause" : "▶ Réécouter ma prestation"}
+              </button>
+              <button onClick={replay.download} className="rounded-full border border-white/20 px-3 py-1 text-xs font-semibold text-white/80 hover:bg-white/10" title="Enregistrer la prise (musique + ta voix) sur l'ordinateur">
+                ⬇ Télécharger
+              </button>
+              <span className="hidden text-white/40 xl:inline">clique sur la courbe pour réécouter un passage</span>
+            </>
+          ) : (
+            <span className="text-white/35">{pending ? "Préparation de la réécoute…" : micMode ? "Réécoute indisponible sur cet appareil." : "Chante au micro pour pouvoir réécouter ta prestation ici."}</span>
+          )}
+        </div>
         <span>
           <span className="text-gold">■</span> parfait <span className="text-emerald-400">■</span> juste <span className="text-yellow-300">■</span> acceptable{" "}
           <span className="text-red-400">■</span> faux · barres grises = notes visées
         </span>
       </div>
-      <canvas ref={ref} className="h-28 w-full rounded-xl bg-black/30" />
+      <div className={`relative ${replay.take ? "cursor-pointer" : ""}`} onClick={onClick}>
+        <canvas ref={ref} className="block h-28 w-full rounded-xl bg-black/30" />
+        {head !== null && (
+          <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-white shadow-[0_0_10px_#fff]" style={{ left: `${head}%` }} />
+        )}
+      </div>
     </div>
   );
 }

@@ -18,12 +18,15 @@ export class SongPlayer {
   private timer: number | null = null;
   private t0 = 0;
   paused = false;
+  /** Sortie de la musique (après compresseur) : sert aussi à l'enregistrement de la prise. */
+  readonly bus: AudioNode;
 
   constructor(musicVolume = 0.8) {
     this.master = this.ctx.createGain();
     this.master.gain.value = musicVolume;
     const comp = this.ctx.createDynamicsCompressor();
     this.master.connect(comp).connect(this.ctx.destination);
+    this.bus = comp;
     this.crowdGain = this.ctx.createGain();
     this.crowdGain.gain.value = 0;
     this.crowdGain.connect(comp);

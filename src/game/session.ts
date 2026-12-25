@@ -1,6 +1,7 @@
 import { resumeAudio } from "../audio/context";
 import type { DebugVoice } from "../audio/debugVoice";
 import { SongPlayer } from "../audio/player";
+import { TakeRecorder, useTake } from "../audio/take";
 import type { Grade } from "../audio/pitchMath";
 import type { VoiceSample, VoiceSource } from "../audio/voice";
 import { songDuration, type Song } from "../data/types";
@@ -17,6 +18,8 @@ export interface SessionOptions {
   musicVolume: number;
   /** Retard (s) entre ce que le joueur entend et ce que le jeu détecte de sa voix. */
   latency: number;
+  /** Sortie du micro : si présente, la prestation est enregistrée pour la réécoute. */
+  voiceNode?: AudioNode | null;
   onVerdict?: (v: NoteVerdict, golden: boolean) => void;
   onFinish: (engine: ScoreEngine) => void;
 }
@@ -37,6 +40,7 @@ export class GameSession {
   private chorusRanges: [number, number][] = [];
   private finished = false;
   private lastMultiplier = 1;
+  private take: TakeRecorder | null = null;
 
   constructor(private opts: SessionOptions) {
     this.engine = new ScoreEngine(opts.song);
@@ -59,6 +63,16 @@ export class GameSession {
     this.opts.debug?.attach();
     this.player.start(this.opts.song, { leadIn: LEAD_IN, audio: this.opts.audio, guideVolume: this.opts.guideVolume });
     this.lastT = this.player.time();
+    useTake.getState().set(null);
+    if (this.opts.voiceNode && TakeRecorder.supported) {
+      try {
+        this.take = new TakeRecorder(this.player.bus, this.opts.voiceNode, this.opts.latency);
+        this.take.start(this.player.time(), this.opts.latency);
+      } catch (e) {
+        console.warn("Enregistrement de la prise indisponible :", e);
+        this.take = null;
+      }
+    }
     this.raf = requestAnimationFrame(this.frame);
   }
 
@@ -67,12 +81,14 @@ export class GameSession {
   }
 
   async pause(): Promise<void> {
+    this.take?.pause();
     await this.player.pause();
     live.phase = "paused";
   }
 
   async resume(): Promise<void> {
     await this.player.resume();
+    this.take?.resume();
     live.phase = this.player.time() < 0 ? "countdown" : "playing";
   }
 
@@ -87,6 +103,8 @@ export class GameSession {
 
   stop(): void {
     cancelAnimationFrame(this.raf);
+    if (!this.finished) this.take?.discard();
+    this.take = null;
     this.player.dispose();
     this.opts.debug?.detach();
     if (live.phase !== "results") live.phase = "menu";
@@ -143,6 +161,7 @@ export class GameSession {
       live.phase = "results";
       live.celebrateAt = performance.now();
       cancelAnimationFrame(this.raf);
+      void this.take?.finish();
       this.opts.onFinish(e);
     }
   };
