@@ -6,6 +6,8 @@ import { useStudio, type StudioNote } from "../../studio/store";
 export interface TapState {
   /** Instant (s) où la touche de frappe a été enfoncée, ou null. */
   downAt: number | null;
+  /** Voix captée pendant une dictée (temps de la chanson, hauteur MIDI). */
+  trail?: { t: number; midi: number }[];
 }
 
 interface View {
@@ -381,6 +383,14 @@ function draw(
     const x1 = tx(preview.time);
     ctx.fillStyle = "rgba(255,210,74,0.45)";
     ctx.fillRect(x0, RULER, Math.max(2, x1 - x0), h - RULER);
+  }
+  // Voix captée pendant la dictée
+  if (tap.trail?.length) {
+    ctx.fillStyle = "#fb7185";
+    for (const p of tap.trail) {
+      const x = tx(p.t);
+      if (x >= GUTTER) ctx.fillRect(x - 1.5, ym(p.midi) + rh / 2 - 1.5, 3, 3);
+    }
   }
   // Clavier (noms des notes)
   ctx.fillStyle = "#0b0814";

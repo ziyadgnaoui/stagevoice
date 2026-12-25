@@ -1,13 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { resumeAudio } from "../../audio/context";
+import { estimatedLatency } from "../../audio/latency";
 import { noteName } from "../../audio/pitchMath";
+import { ensureMic, mic } from "../../game/devices";
 import { readAudio, storeAudio } from "../../game/persist";
 import { useGame } from "../../game/store";
 import type { Song } from "../../data/types";
-import { alignLyrics } from "../../transcribe/align";
+import { alignLyrics, type LyricNote } from "../../transcribe/align";
 import { decodeForAnalysis, runTranscription } from "../../transcribe/client";
 import { toSong, type TranscribeStage } from "../../transcribe/pipeline";
 import { parseLyrics, type Syllable } from "../../transcribe/syllables";
 import { songToJson, songToUltraStar } from "../../transcribe/ultrastar";
+import { dictationToNotes, type DictationSample } from "../../studio/dictation";
 import { StudioPreview } from "../../studio/preview";
 import { useStudio, withIds, type StudioNote } from "../../studio/store";
 import { Button, Panel } from "../common";
@@ -262,6 +266,83 @@ function Editor() {
   const tapSyl = useRef<{ list: Syllable[]; index: number }>({ list: [], index: 0 });
   const [, bump] = useState(0);
   const lyricInput = useRef<HTMLInputElement>(null);
+  const [dictating, setDictating] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const dict = useRef<{ samples: DictationSample[]; raf: number }>({ samples: [], raf: 0 });
+
+  /** Dictée vocale : chanter par-dessus le morceau, le studio écrit les notes. */
+  const startDictation = async () => {
+    if (!preview || dictating) return;
+    setNotice(null);
+    try {
+      await resumeAudio();
+      await ensureMic();
+    } catch (e) {
+      setNotice(`Micro indisponible (${(e as Error).message}). Vérifie la calibration du micro.`);
+      return;
+    }
+    setTapMode(false);
+    const s = useGame.getState().settings;
+    const latency = estimatedLatency() + s.latencyMs / 1000;
+    dict.current.samples = [];
+    const trail: { t: number; midi: number }[] = [];
+    tap.current.trail = trail;
+    setDictating(true);
+    await preview.play(Math.max(0, preview.time - 1));
+    const loop = () => {
+      dict.current.raf = requestAnimationFrame(loop);
+      if (!preview.playing) return;
+      const v = mic.sample();
+      const t = preview.time - latency;
+      dict.current.samples.push({ t, midi: v.midi, db: v.db });
+      if (v.midi !== null) {
+        trail.push({ t, midi: v.midi });
+        if (trail.length > 1500) trail.shift();
+      }
+    };
+    dict.current.raf = requestAnimationFrame(loop);
+  };
+
+  const stopDictation = () => {
+    cancelAnimationFrame(dict.current.raf);
+    setDictating(false);
+    preview?.pause();
+    tap.current.trail = undefined;
+    // Le tout début peut tomber avant 0 s une fois la latence retirée.
+    const samples = dict.current.samples.filter((x) => x.t >= 0);
+    dict.current.samples = [];
+    const notes = dictationToNotes(samples);
+    if (!notes.length) {
+      setNotice(
+        samples.some((x) => x.midi !== null)
+          ? "Voix trop instable pour écrire des notes : chante des notes un peu plus tenues."
+          : "Aucune voix détectée : vérifie le micro et son seuil de bruit (Calibrer le micro).",
+      );
+      return;
+    }
+    const a = notes[0].start;
+    const b = notes[notes.length - 1].end;
+    const s = useStudio.getState();
+    const kept = s.notes.filter((n) => n.end <= a || n.start >= b);
+    let merged: LyricNote[] = [...kept, ...notes.map((n) => ({ ...n, lyric: "♪" }))].sort((x, y) => x.start - y.start);
+    // Toute la chanson redictée : on repose les paroles automatiquement.
+    const syl = parseLyrics(s.lyrics);
+    const full = kept.length === 0 && syl.length > 0;
+    if (full) merged = alignLyrics(merged, syl).notes;
+    const next = withIds(merged);
+    s.commit(
+      next,
+      next.filter((n) => n.start >= a - 1e-6 && n.end <= b + 1e-6).map((n) => n.id),
+    );
+    setNotice(
+      `${notes.length} notes dictées (${a.toFixed(1)} s → ${b.toFixed(1)} s). ` +
+        (full ? "Paroles reposées. " : syl.length ? "« Paroles… » pour reposer les paroles. " : "") +
+        "Ctrl+Z pour annuler.",
+    );
+  };
+  const stopDictationRef = useRef(stopDictation);
+  stopDictationRef.current = stopDictation;
+  useEffect(() => () => cancelAnimationFrame(dict.current.raf), []);
 
   useEffect(() => {
     const p = new StudioPreview(st.source!.url);
@@ -329,6 +410,11 @@ function Editor() {
       }
       const s = useStudio.getState();
       const ctrl = e.ctrlKey || e.metaKey;
+      if (dictating && (e.code === "Space" || e.key === "Escape")) {
+        e.preventDefault();
+        stopDictationRef.current();
+        return;
+      }
       if (tapMode && e.code === "Space") {
         e.preventDefault();
         if (!e.repeat && preview?.playing) tap.current.downAt = preview.time;
@@ -480,7 +566,26 @@ function Editor() {
         >
           {tapMode ? "● Mode tap actif" : "Mode tap"}
         </button>
+        <button
+          className={`rounded-lg px-3 py-2 text-sm font-semibold ${dictating ? "animate-pulse bg-rose-500 text-white" : "bg-white/10 hover:bg-white/20"}`}
+          onClick={() => (dictating ? stopDictation() : void startDictation())}
+          title="Chante la mélodie par-dessus le morceau : le studio écrit tes notes (elles remplacent celles du passage chanté)."
+        >
+          {dictating ? "■ Terminer la dictée" : "🎤 Dictée"}
+        </button>
       </div>
+
+      {dictating && (
+        <div className="rounded-lg bg-rose-500/15 px-4 py-2 text-sm text-rose-100">
+          Dictée : chante la mélodie par-dessus le morceau (au casque de préférence), ta voix s'affiche en rose. <b>Espace</b> ou <b>Échap</b> pour terminer.
+        </div>
+      )}
+      {notice && !dictating && (
+        <div className="flex items-center justify-between rounded-lg bg-white/10 px-4 py-2 text-sm text-white/80">
+          <span>{notice}</span>
+          <button className="text-white/50 hover:text-white" onClick={() => setNotice(null)} aria-label="Fermer">×</button>
+        </div>
+      )}
 
       {tapMode && (
         <div className="rounded-lg bg-gold/15 px-4 py-2 text-sm text-amber-100">

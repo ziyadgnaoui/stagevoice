@@ -8,6 +8,9 @@
 - **Profil vocal** en fin de partie : radar (justesse, stabilité, rythme, souffle, endurance, expressivité), tessiture, type de voix estimé, biais de justesse, décalage des attaques, conseils personnalisés, courbe de toute la chanson.
 - **Réécoute de la prestation** : musique + voix enregistrées pendant la partie (latence compensée, effet studio), tête de lecture sur la courbe, saut à un passage d'un clic, téléchargement.
 - **Test de latence automatique** dans la calibration (clics joués et réécoutés par le micro, ou tapés dans les mains au casque).
+- **Dictée vocale** dans le Studio : chanter par-dessus le morceau pour écrire les notes d'un passage.
+- **Le public chante avec vous** : chœur de foule synthétique sur les refrains quand la hype est haute.
+- Carte « Nouveau » dans le menu, réglages repliables, interface adaptée aux écrans 1280×720.
 - **Nouvelle scène** : piste de notes défilante avec trace de la voix, bloom réglable, batterie, amplis, clavier et machines à flammes modélisés en code, flammes, confettis et lasers sur les refrains et les combos.
 
 ### Améliorations
@@ -19,7 +22,7 @@
 
 ### Qualité
 
-- 64 tests unitaires (dont la précision de la transcription sur des chansons de synthèse) et 5 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
+- 70 tests unitaires (dont la précision de la transcription sur des chansons de synthèse) et 6 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
 
 ## 0.1.0 (19 décembre 2026)
 

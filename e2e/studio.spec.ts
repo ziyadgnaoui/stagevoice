@@ -42,3 +42,27 @@ test("Studio : audio -> partition -> export UltraStar -> partie", async ({ page 
   await expect(page.getByText(/Do ré mi/).first()).toBeVisible({ timeout: 20_000 });
   expect(errors).toEqual([]);
 });
+
+test("Studio : dictée vocale au micro (simulé)", async ({ page }) => {
+  test.setTimeout(90_000);
+  const errors = collectErrors(page);
+  await withSettings(page, { inputMode: "mic" });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Studio/ }).click();
+  const scale = [60, 62, 64, 65, 67, 69, 71, 72];
+  const wav = toWav(renderVoice(scale.map((midi, i) => ({ midi, start: 1 + i * 0.75, dur: 0.6 })), 8, 44100), 44100);
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "Gamme.wav", mimeType: "audio/wav", buffer: wav });
+  await page.getByRole("button", { name: "Analyser le morceau" }).click();
+  await expect(page.getByRole("button", { name: /Lecture/ })).toBeVisible({ timeout: 60_000 });
+
+  await page.getByRole("button", { name: /Dictée/ }).click();
+  await expect(page.getByText(/ta voix s'affiche en rose/)).toBeVisible();
+  await page.waitForTimeout(6500);
+  await page.getByRole("button", { name: /Terminer la dictée/ }).click();
+  // Le micro simulé chante un arpège : la dictée doit en écrire les notes.
+  const notice = page.getByText(/notes dictées/);
+  await expect(notice).toBeVisible();
+  const dictated = Number((await notice.innerText()).match(/(\d+) notes dictées/)![1]);
+  expect(dictated).toBeGreaterThanOrEqual(4);
+  expect(errors).toEqual([]);
+});
