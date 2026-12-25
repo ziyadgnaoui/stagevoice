@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { parseSongJson, parseUltraStar } from "../data/parsers";
 import { DEMO_SONGS } from "../data/songs";
 import { songDuration, type Song } from "../data/types";
+import { challengeFor, dayKey } from "../game/daily";
 import { DUEL_COLORS } from "../game/duel";
 import { storeAudio } from "../game/persist";
 import { allSongs, useGame } from "../game/store";
@@ -125,6 +126,7 @@ export function SongSelect() {
 function SongCard({
   song, selected, best, onClick, onDelete, onEdit,
 }: { song: Song; selected: boolean; best?: number; onClick: () => void; onDelete?: () => void; onEdit?: () => void }) {
+  const daily = challengeFor(dayKey());
   return (
     <div
       onClick={onClick}
@@ -135,7 +137,14 @@ function SongCard({
           <div className="truncate text-lg font-bold">{song.title}</div>
           <div className="truncate text-sm text-white/60">{song.artist}</div>
         </div>
-        <div className={`shrink-0 text-sm font-semibold ${DIFFICULTY_COLOR[song.difficulty]}`}>{DIFFICULTY_LABEL[song.difficulty]}</div>
+        <div className="flex shrink-0 items-center gap-2">
+          {daily.songId === song.id && (
+            <span className="rounded-full bg-amber-400/15 px-2 py-0.5 text-xs font-bold text-amber-200" title={`Objectif du jour : ${daily.text}`}>
+              🎯 Défi du jour
+            </span>
+          )}
+          <div className={`text-sm font-semibold ${DIFFICULTY_COLOR[song.difficulty]}`}>{DIFFICULTY_LABEL[song.difficulty]}</div>
+        </div>
       </div>
       <div className="mt-1 flex items-center gap-4 text-xs text-white/50">
         <span>{Math.round(song.bpm)} BPM</span>
