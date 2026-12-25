@@ -57,12 +57,16 @@ test("Studio : dictée vocale au micro (simulé)", async ({ page }) => {
 
   await page.getByRole("button", { name: /Dictée/ }).click();
   await expect(page.getByText(/ta voix s'affiche en rose/)).toBeVisible();
+  // La lecture du morceau doit tourner pendant la dictée.
+  await expect(page.getByRole("button", { name: /Pause/ })).toBeVisible({ timeout: 5_000 });
   await page.waitForTimeout(6500);
   await page.getByRole("button", { name: /Terminer la dictée/ }).click();
   // Le micro simulé chante un arpège : la dictée doit en écrire les notes.
-  const notice = page.getByText(/notes dictées/);
-  await expect(notice).toBeVisible();
-  const dictated = Number((await notice.innerText()).match(/(\d+) notes dictées/)![1]);
+  const anyNotice = page.getByText(/notes dictées|Aucune voix|trop instable|Micro indisponible/).first();
+  await expect(anyNotice).toBeVisible();
+  const text = await anyNotice.innerText();
+  expect(text, "message affiché après la dictée").toMatch(/notes dictées/);
+  const dictated = Number(text.match(/(\d+) notes dictées/)![1]);
   expect(dictated).toBeGreaterThanOrEqual(4);
   expect(errors).toEqual([]);
 });
