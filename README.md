@@ -86,7 +86,7 @@ Menu principal → **✦ Studio** (ou « ✦ Créer depuis un MP3 » dans la sé
 
 1. **Choisissez le morceau** (MP3, WAV, OGG, M4A, FLAC, jusqu'à 12 min). Titre et artiste sont devinés depuis un nom de fichier « Artiste - Titre ».
 2. **Facultatif mais recommandé** : ajoutez la **piste voix isolée** (obtenue avec un séparateur de voix, par exemple le logiciel libre Ultimate Vocal Remover) ou cochez « déjà une voix seule » pour un enregistrement a cappella. La partition est alors nettement plus fiable.
-3. **Collez les paroles** (une ligne par phrase) ou ouvrez un fichier **`.lrc`** (paroles synchronisées, « [00:12.40] texte », format des paroles défilantes) : elles sont découpées en syllabes et posées automatiquement sur les notes. Avec un `.lrc`, chaque ligne est calée sur son horodatage, ce qui évite qu'une note mal détectée décale toute la suite. Le « e » muet est chanté sur sa propre note quand la mélodie en a une (« vil-le »), sinon fondu dans la syllabe (« ville »). Sans paroles, les notes reçoivent « ♪ ».
+3. **Collez les paroles** (une ligne par phrase) ou ouvrez un fichier **`.lrc`** (paroles synchronisées, « [00:12.40] texte », format des paroles défilantes) : elles sont découpées en syllabes et posées automatiquement sur les notes. Avec un `.lrc`, chaque ligne est calée sur son horodatage, ce qui évite qu'une note mal détectée décale toute la suite ; un `.lrc` venant d'une autre version du morceau (intro plus longue ou plus courte, jusqu'à 10 s d'écart) est recalé automatiquement sur la voix. Le « e » muet est chanté sur sa propre note quand la mélodie en a une (« vil-le »), sinon fondu dans la syllabe (« ville »). Sans paroles, les notes reçoivent « ♪ ».
 4. **Choisissez le style** : **🎤 Chant** (notes jugées sur la justesse et le rythme) ou **🎙️ Rap** (voir ci-dessous).
 5. **Analyser le morceau** : quelques secondes plus tard, l'éditeur s'ouvre.
 
@@ -228,8 +228,8 @@ Choix techniques :
 
 ## Tests
 
-- **Unitaires** (`npm test`, Vitest, 107 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
-- **De bout en bout** (`npm run test:e2e`, Playwright) : le jeu compilé est piloté dans Chrome avec un **micro simulé** (fichier WAV) : menu et défi du jour, partie sans micro avec pause, partie complète au micro jusqu'aux résultats avec réécoute, téléchargement et carte de concert, duel à deux, Studio (audio → partition → export UltraStar vérifié note à note → partie), paroles `.lrc`, mode Rap, dictée vocale et calibration. Chrome ou Edge doit être installé (`PW_CHANNEL=msedge` pour Edge).
+- **Unitaires** (`npm test`, Vitest, 111 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
+- **De bout en bout** (`npm run test:e2e`, Playwright) : le jeu compilé est piloté dans Chrome avec un **micro simulé** (fichier WAV) : menu et défi du jour, partie sans micro avec pause, partie complète au micro jusqu'aux résultats avec réécoute, téléchargement et carte de concert, duel à deux, Studio (audio → partition → export UltraStar vérifié note à note → partie), paroles `.lrc` (dont un `.lrc` décalé recalé automatiquement), mode Rap, dictée vocale et calibration. Chrome ou Edge doit être installé (`PW_CHANNEL=msedge` pour Edge).
 - **CI GitHub Actions** : typecheck, tests unitaires, builds, audit des dépendances et tests de bout en bout à chaque pull request.
 
 ## Chansons de démo (paroles et mélodies originales)

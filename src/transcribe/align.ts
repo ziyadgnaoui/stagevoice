@@ -140,14 +140,70 @@ const LINE_LEAD = 0.35;
 const LINE_MAX = 12;
 
 /**
+ * Décalage global (s) à appliquer aux horodatages LRC quand ils viennent d'une autre version du
+ * morceau (intro plus longue ou plus courte) : on cherche le décalage, entre -10 et +10 s, qui fait
+ * commencer le plus de lignes sur un début de phrase chantée (note précédée d'un silence).
+ * 0 si l'LRC colle déjà (ou si rien ne s'impose nettement).
+ */
+export function estimateLrcShift(notes: DraftNote[], lines: LrcLine[]): number {
+  const text = lines.filter((l) => /\p{L}/u.test(l.text));
+  if (text.length < 3 || notes.length < 3) return 0;
+  const sorted = [...notes].sort((a, b) => a.start - b.start);
+  const starts = sorted.filter((n, i) => i === 0 || n.start - sorted[i - 1].end >= 0.25).map((n) => n.start);
+  /** Première attaque dans [a, b), ou null. */
+  const firstIn = (a: number, b: number): number | null => {
+    let lo = 0;
+    let hi = starts.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (starts[mid] < a) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo < starts.length && starts[lo] < b ? starts[lo] : null;
+  };
+  const matched = (d: number) => text.reduce((s, l) => s + (firstIn(l.time + d - 0.3, l.time + d + 0.5) !== null ? 1 : 0), 0);
+  const base = matched(0);
+  const scores: number[] = [];
+  for (let i = -200; i <= 200; i++) scores.push(matched(i * 0.05));
+  const best = Math.max(...scores);
+  if (best < base + Math.max(2, Math.ceil(0.15 * text.length))) return 0;
+  // Plus longue plage de décalages au meilleur score (la plus proche de 0 en cas d'égalité), puis
+  // décalage fin : médiane des écarts entre chaque ligne et sa première note.
+  let runStart = -1;
+  let pick: [number, number] | null = null;
+  for (let i = 0; i <= scores.length; i++) {
+    const on = i < scores.length && scores[i] === best;
+    if (on && runStart < 0) runStart = i;
+    if (!on && runStart >= 0) {
+      const run: [number, number] = [runStart, i - 1];
+      const len = (r: [number, number]) => r[1] - r[0];
+      const dist = (r: [number, number]) => Math.abs((r[0] + r[1]) / 2 - 200);
+      if (!pick || len(run) > len(pick) || (len(run) === len(pick) && dist(run) < dist(pick))) pick = run;
+      runStart = -1;
+    }
+  }
+  const coarse = (((pick![0] + pick![1]) / 2) - 200) * 0.05;
+  const gaps: number[] = [];
+  for (const l of text) {
+    const s = firstIn(l.time + coarse - 0.3, l.time + coarse + 0.5);
+    if (s !== null) gaps.push(s - l.time);
+  }
+  gaps.sort((a, b) => a - b);
+  return Math.round(gaps[gaps.length >> 1] * 100) / 100;
+}
+
+/**
  * Paroles synchronisées (LRC) : chaque ligne n'est alignée que sur les notes qui commencent entre
  * son horodatage et celui de la ligne suivante. Une note manquée ou parasite ne décale donc plus
  * les paroles des lignes suivantes. Les notes hors de toute ligne (intro, pont instrumental) sont retirées.
+ * Un LRC d'une autre version du morceau est recalé automatiquement (shift, en secondes).
  */
-export function alignLyricsTimed(notes: DraftNote[], lines: LrcLine[]): { notes: LyricNote[]; stats: AlignStats } {
+export function alignLyricsTimed(notes: DraftNote[], rawLines: LrcLine[]): { notes: LyricNote[]; stats: AlignStats; shift: number } {
   const out: LyricNote[] = [];
   const stats: AlignStats = { unplaced: 0, dropped: 0, splits: 0, melismas: 0 };
   const sorted = [...notes].sort((a, b) => a.start - b.start);
+  const shift = estimateLrcShift(sorted, rawLines);
+  const lines = shift ? rawLines.map((l) => ({ ...l, time: l.time + shift })) : rawLines;
   let k = 0;
   for (let li = 0; li < lines.length; li++) {
     const from = lines[li].time - LINE_LEAD;
@@ -172,7 +228,7 @@ export function alignLyricsTimed(notes: DraftNote[], lines: LrcLine[]): { notes:
     r.notes.forEach((n, q) => out.push(q === 0 && out.length > 0 ? { ...n, newLine: true } : n));
   }
   stats.dropped += sorted.length - k;
-  return { notes: out, stats };
+  return { notes: out, stats, shift };
 }
 
 /**
@@ -182,7 +238,7 @@ export function alignLyricsTimed(notes: DraftNote[], lines: LrcLine[]): { notes:
 export function placeLyrics(
   notes: DraftNote[],
   text: string,
-): { notes: LyricNote[]; stats: AlignStats | null; syllables: number; timedLines: number } {
+): { notes: LyricNote[]; stats: AlignStats | null; syllables: number; timedLines: number; shift: number } {
   const lrc = parseLrc(text);
   if (lrc) {
     const r = alignLyricsTimed(notes, lrc.lines);
@@ -190,9 +246,9 @@ export function placeLyrics(
     return { ...r, syllables, timedLines: lrc.lines.filter((l) => l.text).length };
   }
   const syl = parseLyrics(text, { sungMuteE: true });
-  if (!syl.length) return { notes: placeholderLyrics(notes), stats: null, syllables: 0, timedLines: 0 };
+  if (!syl.length) return { notes: placeholderLyrics(notes), stats: null, syllables: 0, timedLines: 0, shift: 0 };
   const r = alignLyrics(notes, syl);
-  return { ...r, syllables: syl.filter((s) => !s.optional).length, timedLines: 0 };
+  return { ...r, syllables: syl.filter((s) => !s.optional).length, timedLines: 0, shift: 0 };
 }
 
 /** Sans paroles : une note de musique par note, lignes coupées aux respirations. */

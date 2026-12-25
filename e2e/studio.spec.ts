@@ -125,3 +125,28 @@ test("Studio : paroles synchronisées (.lrc), chaque ligne calée sur son horoda
   expect(txt).toMatch(/^- \d+[^\n]*\n[:*F] \d+ \d+ -?\d+ +sol\r?$/m);
   expect(errors).toEqual([]);
 });
+
+test("Studio : un .lrc d'une autre version du morceau est recalé automatiquement", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = collectErrors(page);
+  await withSettings(page, { inputMode: "debug", autoSing: true });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Studio/ }).click();
+
+  // Quatre phrases de trois notes (1 s, 4 s, 7 s, 10 s) ; l'LRC les annonce 2 s trop tard.
+  const notes = [0, 1, 2, 3].flatMap((p) => [60, 64, 67].map((midi, k) => ({ midi: midi + p, start: 1 + p * 3 + k * 0.55, dur: 0.5 })));
+  const wav = toWav(renderVoice(notes, 13, 44100), 44100);
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "Testeur - Phrases.wav", mimeType: "audio/wav", buffer: wav });
+  await page.getByLabel(/déjà une voix seule/).check();
+  await page.locator("textarea").fill("[00:03.00]un deux trois\n[00:06.00]quatre cinq six\n[00:09.00]sept huit neuf\n[00:12.00]dix onze douze");
+  await page.getByRole("button", { name: "Analyser le morceau" }).click();
+  await expect(page.getByRole("button", { name: /Lecture/ })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/Paroles \.lrc recalées de -(1,9\d*|2(,0\d*)?) s/)).toBeVisible();
+
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Exporter UltraStar" }).click()]);
+  const txt = readFileSync(await download.path(), "utf8");
+  expect(txt.match(/^- \d+/gm)?.length).toBe(3);
+  expect(txt).toMatch(/^[:*F] \d+ \d+ -?\d+ +un\r?$/m);
+  expect(txt).toMatch(/^- \d+[^\n]*\n[:*F] \d+ \d+ -?\d+ +dix\r?$/m);
+  expect(errors).toEqual([]);
+});

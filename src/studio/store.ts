@@ -47,10 +47,12 @@ interface StudioStore {
   lyrics: string;
   /** Chanson de la bibliothèque en cours de modification (sinon nouvelle chanson). */
   editingSongId: string | null;
+  /** Message affiché à l'ouverture de l'éditeur (ex. paroles .lrc recalées). */
+  intro: string | null;
   snap: boolean;
   dirty: boolean;
 
-  open(p: { source: StudioSource; meta: StudioMeta; contour: StudioContour | null; duration: number; notes: LyricNote[]; lyrics: string; editingSongId?: string | null }): void;
+  open(p: { source: StudioSource; meta: StudioMeta; contour: StudioContour | null; duration: number; notes: LyricNote[]; lyrics: string; editingSongId?: string | null; intro?: string | null }): void;
   close(): void;
   setMeta(p: Partial<StudioMeta>): void;
   setLyrics(text: string): void;
@@ -99,6 +101,7 @@ export const useStudio = create<StudioStore>((set, get) => {
     future: [],
     lyrics: "",
     editingSongId: null,
+    intro: null,
     snap: true,
     dirty: false,
 
@@ -116,6 +119,7 @@ export const useStudio = create<StudioStore>((set, get) => {
         future: [],
         lyrics: p.lyrics,
         editingSongId: p.editingSongId ?? null,
+        intro: p.intro ?? null,
         dirty: !p.editingSongId,
       });
     },

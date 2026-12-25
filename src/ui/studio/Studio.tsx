@@ -95,8 +95,14 @@ async function analyzeAndOpen(
       : result.notes,
     lyrics: p.lyrics,
     editingSongId: existing?.id ?? null,
+    intro: result.stats.lyricsShift ? `Paroles .lrc recalées de ${formatShift(result.stats.lyricsShift)} pour coller à la voix (fichier d'une autre version du morceau ?).` : null,
   });
   return result;
+}
+
+/** « +1,25 s » / « -0,4 s ». */
+function formatShift(s: number): string {
+  return `${s > 0 ? "+" : ""}${s.toLocaleString("fr-FR", { maximumFractionDigits: 2 })} s`;
 }
 
 /** Ouvre une chanson de la bibliothèque dans le studio (il faut son fichier audio). */
@@ -324,7 +330,7 @@ function Editor() {
   const [, bump] = useState(0);
   const lyricInput = useRef<HTMLInputElement>(null);
   const [dictating, setDictating] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(() => useStudio.getState().intro);
   const dict = useRef<{ samples: DictationSample[]; timer: number }>({ samples: [], timer: 0 });
 
   /** Dictée vocale : chanter par-dessus le morceau, le studio écrit les notes. */
@@ -788,11 +794,12 @@ function LyricsDialog({ onClose }: { onClose: () => void }) {
   const apply = () => {
     st.setLyrics(text);
     if (!parseLyrics(text).length) return onClose();
-    const { notes, stats, syllables, timedLines } = placeLyrics(st.notes, text);
+    const { notes, stats, syllables, timedLines, shift } = placeLyrics(st.notes, text);
     st.commit(withIds(notes), []);
     setInfo(
       `${syllables} syllabes posées sur ${notes.length} notes` +
         (timedLines ? ` · ${timedLines} lignes calées sur leur horodatage (LRC)` : "") +
+        (shift ? ` · recalées de ${formatShift(shift)}` : "") +
         (stats?.unplaced ? ` · ${stats.unplaced} sans note (à placer en mode tap)` : "") +
         (stats?.dropped ? ` · ${stats.dropped} note(s) parasite(s) retirée(s)` : ""),
     );

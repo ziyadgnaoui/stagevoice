@@ -142,3 +142,30 @@ describe("paroles posées sur une chanson de synthèse (non-régression)", () =>
     expect(lineScore(lines, r.notes)).toBe(1);
   }, 30000);
 });
+
+describe("LRC d'une autre version du morceau", () => {
+  // Notes de référence d'une chanson de démo, comme si la transcription était parfaite.
+  const ref = DEMO_SONGS[0].notes.filter((n) => isSingable(n) && n.start < 60);
+  const notes: DraftNote[] = ref.map((n) => ({ start: n.start, end: n.start + n.duration, midi: n.midi, pitch: n.midi, conf: 0.9 }));
+  const lines: { time: number; text: string }[] = [];
+  for (const n of ref) {
+    if (!lines.length || n.newLine) lines.push({ time: n.start, text: "" });
+    const l = lines[lines.length - 1];
+    l.text += n.lyric.startsWith("~") ? n.lyric.slice(1) : (l.text ? " " : "") + n.lyric;
+  }
+  const firstOfLines = (out: { start: number; newLine?: boolean }[]) => out.filter((n, k) => k === 0 || n.newLine).map((n) => n.start);
+
+  it("LRC qui colle : aucun décalage", () => {
+    expect(alignLyricsTimed(notes, lines).shift).toBe(0);
+  });
+
+  for (const delta of [2, -3.3, 7.5]) {
+    it(`horodatages décalés de ${delta} s : décalage retrouvé, lignes au bon endroit`, () => {
+      const r = alignLyricsTimed(notes, lines.map((l) => ({ ...l, time: l.time + delta })));
+      expect(r.shift).toBeCloseTo(-delta, 1);
+      const starts = firstOfLines(r.notes);
+      expect(starts.length).toBe(lines.length);
+      starts.forEach((s, i) => expect(Math.abs(s - lines[i].time)).toBeLessThan(0.05));
+    });
+  }
+});

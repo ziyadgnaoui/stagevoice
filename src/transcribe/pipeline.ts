@@ -53,6 +53,8 @@ export interface TranscribeResult {
     align: AlignStats | null;
     /** Lignes de paroles synchronisées (LRC) utilisées pour l'alignement, 0 sinon. */
     timedLines: number;
+    /** Décalage (s) appliqué automatiquement à un LRC venant d'une autre version du morceau. */
+    lyricsShift: number;
     elapsedMs: number;
   };
 }
@@ -133,7 +135,7 @@ export function transcribe(
     tuningCents: Math.round(tuning * 100),
     duration: voice.left.length / ANALYSIS_SR,
     contour: { fps, midi: contour, raw },
-    stats: { voicedRatio: voicedCount / Math.max(1, track.frames), syllables: placed.syllables, align: placed.stats, timedLines: placed.timedLines, elapsedMs: Date.now() - t0 },
+    stats: { voicedRatio: voicedCount / Math.max(1, track.frames), syllables: placed.syllables, align: placed.stats, timedLines: placed.timedLines, lyricsShift: placed.shift, elapsedMs: Date.now() - t0 },
   };
 }
 
