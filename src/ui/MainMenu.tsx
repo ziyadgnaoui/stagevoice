@@ -1,24 +1,84 @@
+import { useState } from "react";
 import { useGame } from "../game/store";
 import { isDesktop } from "../game/persist";
 import { Button, Panel, Slider } from "./common";
+
+const NEWS_VERSION = "0.2.0";
+const NEWS_KEY = "stagevoice.news";
+
+/** Carte « Nouveau » : fait découvrir les fonctions de la dernière version (masquable). */
+function WhatsNew({ onStudio, onCalibrate }: { onStudio: () => void; onCalibrate: () => void }) {
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem(NEWS_KEY) === NEWS_VERSION;
+    } catch {
+      return false;
+    }
+  });
+  if (hidden) return null;
+  const hide = () => {
+    try {
+      localStorage.setItem(NEWS_KEY, NEWS_VERSION);
+    } catch {
+      /* stockage indisponible : on masque pour la session */
+    }
+    setHidden(true);
+  };
+  const items: { icon: string; title: string; text: string; action?: () => void; cta?: string }[] = [
+    { icon: "✦", title: "Studio MP3 → partition", text: "Donne un morceau, le jeu écrit la partition (notes, tempo, paroles) et tu la retouches.", action: onStudio, cta: "Essayer" },
+    { icon: "◉", title: "Profil vocal", text: "Radar de tes qualités, tessiture, type de voix et conseils après chaque chanson." },
+    { icon: "▶", title: "Réécoute", text: "Ta prestation est enregistrée (musique + voix) : réécoute-la ou télécharge-la." },
+    { icon: "⏱", title: "Test de latence", text: "8 clics pour caler ta voix pile sur la musique, même en Bluetooth.", action: onCalibrate, cta: "Régler" },
+    { icon: "🔥", title: "Nouvelle scène", text: "Piste de notes, flammes, lasers, confettis et instruments sur scène." },
+  ];
+  return (
+    <div className="pointer-events-auto absolute bottom-8 right-8 hidden w-[23rem] rounded-2xl lg:block border border-white/10 bg-black/45 p-4 shadow-[0_0_40px_rgba(236,72,153,0.18)] backdrop-blur-md">
+      <div className="mb-2 flex items-center justify-between">
+        <div className="text-xs font-bold uppercase tracking-[0.3em] text-fuchsia-300">Nouveau · v{NEWS_VERSION}</div>
+        <button className="rounded-md px-2 text-white/40 hover:bg-white/10 hover:text-white" onClick={hide} aria-label="Masquer les nouveautés">
+          ×
+        </button>
+      </div>
+      <ul className="space-y-2">
+        {items.map((it) => (
+          <li key={it.title} className="flex items-start gap-3">
+            <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-fuchsia-500/70 to-cyan-400/70 text-xs">{it.icon}</span>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-sm font-semibold">{it.title}</span>
+                {it.action && (
+                  <button className="rounded-full border border-cyan-300/40 px-2 py-0.5 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-300/10" onClick={it.action}>
+                    {it.cta}
+                  </button>
+                )}
+              </div>
+              <div className="text-xs leading-snug text-white/55">{it.text}</div>
+            </div>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
 
 export function MainMenu() {
   const go = useGame((s) => s.go);
   const openCalibration = useGame((s) => s.openCalibration);
   const settings = useGame((s) => s.settings);
   const update = useGame((s) => s.updateSettings);
+  const [more, setMore] = useState(false);
 
   return (
-    <div className="flex h-full items-center px-16">
-      <div className="pointer-events-auto max-w-md">
+    <div className="relative flex h-full items-center px-16">
+      <div className="pointer-events-auto max-h-full max-w-md overflow-y-auto py-6 pr-1">
         <div className="text-xs font-bold uppercase tracking-[0.5em] text-cyan-300/80">Karaoké 3D</div>
-        <h1 className="bg-gradient-to-r from-fuchsia-400 via-pink-300 to-cyan-300 bg-clip-text text-7xl font-black tracking-tighter text-transparent drop-shadow-[0_0_30px_rgba(255,79,216,0.5)]">
+        <h1 className="bg-gradient-to-r from-fuchsia-400 via-pink-300 to-cyan-300 bg-clip-text text-7xl font-black tracking-tighter text-transparent drop-shadow-[0_0_30px_rgba(255,79,216,0.5)] [@media(max-height:760px)]:text-6xl">
           StageVoice
         </h1>
-        <p className="mt-3 text-lg text-white/75">
+        <p className="mt-3 text-lg text-white/75 [@media(max-height:760px)]:text-base">
           Chantez juste, gardez le rythme et faites vibrer la salle. Votre voix pilote les lumières, l'aura et le public.
         </p>
-        <div className="mt-8 flex flex-col gap-3">
+        <div className="mt-8 flex flex-col gap-3 [@media(max-height:760px)]:mt-5">
           <Button className="py-4 text-xl" onClick={() => go("artist")}>
             Jouer
           </Button>
@@ -30,7 +90,7 @@ export function MainMenu() {
           </Button>
         </div>
 
-        <Panel className="mt-8 space-y-4">
+        <Panel className="mt-8 space-y-4 [@media(max-height:760px)]:mt-5">
           <div>
             <div className="mb-2 text-sm text-white/70">Entrée vocale</div>
             <div className="grid grid-cols-2 gap-2">
@@ -52,6 +112,16 @@ export function MainMenu() {
               </p>
             )}
           </div>
+          <button
+            className="flex w-full items-center justify-between text-sm text-white/70 hover:text-white"
+            onClick={() => setMore((m) => !m)}
+            aria-expanded={more}
+          >
+            <span>⚙ Réglages audio et image</span>
+            <span className={`transition ${more ? "rotate-180" : ""}`}>▾</span>
+          </button>
+          {more && (
+            <div className="space-y-4">
           <Slider label="Volume de la musique" value={settings.musicVolume} min={0} max={1} step={0.05} onChange={(v) => update({ musicVolume: v })} format={(v) => `${Math.round(v * 100)} %`} />
           <Slider label="Voix guide (mélodie)" value={settings.guideVolume} min={0} max={1} step={0.05} onChange={(v) => update({ guideVolume: v })} format={(v) => `${Math.round(v * 100)} %`} />
           <div className="flex items-center justify-between text-sm">
@@ -69,11 +139,14 @@ export function MainMenu() {
             </div>
           </div>
           <Slider label="Compensation de latence (si les notes « ratent » alors que vous chantez juste)" value={settings.latencyMs} min={-100} max={400} step={5} onChange={(v) => update({ latencyMs: v })} format={(v) => `${v > 0 ? "+" : ""}${v} ms`} />
+            </div>
+          )}
         </Panel>
         <p className="mt-4 text-xs text-white/40">
           {isDesktop() ? "Version bureau : scores et bibliothèque enregistrés localement." : "Version navigateur : scores enregistrés dans ce navigateur."} Conseil : jouez au casque pour que le micro n'entende pas la musique.
         </p>
       </div>
+      <WhatsNew onStudio={() => go("studio")} onCalibrate={() => openCalibration("menu")} />
     </div>
   );
 }

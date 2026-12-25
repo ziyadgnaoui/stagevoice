@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, session, shell, type IpcMainInvokeEvent } from "electron";
+import { app, BrowserWindow, ipcMain, screen, session, shell, type IpcMainInvokeEvent } from "electron";
 import { promises as fs } from "node:fs";
 import path from "node:path";
 
@@ -84,11 +84,15 @@ function registerIpc(): void {
 }
 
 function createWindow(): void {
+  // Fenêtre adaptée à l'écran (ex. portable 1920×1080 à 150 % = 1280×720 utiles).
+  const area = screen.getPrimaryDisplay().workAreaSize;
+  const width = Math.min(1440, Math.round(area.width * 0.94));
+  const height = Math.min(900, Math.round(area.height * 0.94));
   const win = new BrowserWindow({
-    width: 1440,
-    height: 900,
-    minWidth: 1024,
-    minHeight: 640,
+    width,
+    height,
+    minWidth: Math.min(1024, width),
+    minHeight: Math.min(600, height),
     backgroundColor: "#05030a",
     title: "StageVoice",
     autoHideMenuBar: true,

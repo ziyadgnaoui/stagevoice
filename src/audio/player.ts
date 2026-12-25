@@ -1,4 +1,5 @@
 import type { Song } from "../data/types";
+import { CrowdChoir } from "./choir";
 import { getAudioContext } from "./context";
 import { DemoSynth } from "./synth";
 
@@ -14,6 +15,7 @@ export class SongPlayer {
   private crowdGain: GainNode;
   private crowdSrc: AudioBufferSourceNode | null = null;
   private synth: DemoSynth | null = null;
+  private choir: CrowdChoir | null = null;
   private source: AudioBufferSourceNode | null = null;
   private timer: number | null = null;
   private t0 = 0;
@@ -48,6 +50,12 @@ export class SongPlayer {
       this.timer = window.setInterval(() => this.synth?.tick(), 50);
     }
     this.startCrowd();
+    this.choir = new CrowdChoir(this.ctx, this.master);
+  }
+
+  /** Le public reprend la mélodie (`intensity` 0..1, `midi` null = silence). */
+  setChoir(midi: number | null, intensity: number): void {
+    this.choir?.set(midi, intensity);
   }
 
   time(): number {
@@ -80,6 +88,8 @@ export class SongPlayer {
     this.timer = null;
     this.synth?.dispose();
     this.synth = null;
+    this.choir?.dispose();
+    this.choir = null;
     try {
       this.source?.stop();
     } catch {

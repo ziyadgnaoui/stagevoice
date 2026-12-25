@@ -197,7 +197,7 @@ function ImportPanel() {
         )}
         {error && <div className="mt-4 rounded-lg bg-red-500/15 px-4 py-2 text-sm text-red-200">{error}</div>}
         {!progress && (
-          <div className="mt-6 flex items-center justify-between">
+          <div className="sticky -bottom-6 -mx-6 mt-6 flex items-center justify-between gap-4 rounded-b-2xl bg-[#0d0a18]/95 px-6 py-3 backdrop-blur">
             <div className="text-xs text-white/45">Tout se passe sur ton ordinateur : aucun fichier n'est envoyé sur Internet.</div>
             <Button disabled={!main} onClick={() => void run()}>Analyser le morceau</Button>
           </div>

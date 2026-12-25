@@ -1,5 +1,6 @@
 import { resumeAudio } from "../audio/context";
 import type { DebugVoice } from "../audio/debugVoice";
+import { choirIntensity } from "../audio/choir";
 import { SongPlayer } from "../audio/player";
 import { TakeRecorder, useTake } from "../audio/take";
 import type { Grade } from "../audio/pitchMath";
@@ -41,6 +42,7 @@ export class GameSession {
   private finished = false;
   private lastMultiplier = 1;
   private take: TakeRecorder | null = null;
+  private choirIdx = 0;
 
   constructor(private opts: SessionOptions) {
     this.engine = new ScoreEngine(opts.song);
@@ -154,6 +156,7 @@ export class GameSession {
     live.sustainPerfect = e.sustainPerfect;
     live.chorus = this.chorusRanges.some(([a, b]) => t >= a && t < b);
     this.player.setCrowdLevel(e.hype);
+    this.player.setChoir(this.noteAtMusicTime(t), choirIntensity(e.hype, live.chorus));
 
     if (!this.finished && ts > this.duration + 1.5) {
       this.finished = true;
@@ -165,6 +168,14 @@ export class GameSession {
       this.opts.onFinish(e);
     }
   };
+
+  /** Note à chanter à l'instant `t` de la musique (pour le chœur du public, sans latence). */
+  private noteAtMusicTime(t: number): number | null {
+    const notes = this.engine.notes;
+    while (this.choirIdx < notes.length - 1 && notes[this.choirIdx].start + notes[this.choirIdx].duration <= t) this.choirIdx++;
+    const n = notes[this.choirIdx];
+    return n && n.midi >= 0 && n.type !== "freestyle" && t >= n.start && t < n.start + n.duration ? n.midi : null;
+  }
 
   private publishVoice(voice: VoiceSample, target: number | null) {
     live.sungMidi = voice.midi;
