@@ -4,6 +4,7 @@ import { DEMO_SONGS } from "../data/songs";
 import { songDuration, type Song } from "../data/types";
 import { challengeFor, dayKey } from "../game/daily";
 import { DUEL_COLORS } from "../game/duel";
+import { WARMUP_ID } from "../game/warmup";
 import { storeAudio } from "../game/persist";
 import { allSongs, useGame } from "../game/store";
 import { openSongInStudio } from "./studio/Studio";
@@ -129,8 +130,14 @@ function SongCard({
   song, selected, best, onClick, onDelete, onEdit,
 }: { song: Song; selected: boolean; best?: number; onClick: () => void; onDelete?: () => void; onEdit?: () => void }) {
   const daily = challengeFor(dayKey());
+  const ref = useRef<HTMLDivElement>(null);
+  // La chanson choisie (défi du jour, chanson du studio…) reste visible dans la liste.
+  useEffect(() => {
+    if (selected) ref.current?.scrollIntoView({ block: "nearest" });
+  }, [selected]);
   return (
     <div
+      ref={ref}
       onClick={onClick}
       className={`glass cursor-pointer rounded-xl px-4 py-3 transition ${selected ? "ring-2 ring-fuchsia-400 shadow-[0_0_24px_rgba(255,79,216,0.35)]" : "opacity-80 hover:opacity-100"}`}
     >
@@ -151,7 +158,7 @@ function SongCard({
       <div className="mt-1 flex items-center gap-4 text-xs text-white/50">
         <span>{Math.round(song.bpm)} BPM</span>
         <span>{formatTime(songDuration(song))}</span>
-        <span>{song.builtin ? "Synthé intégré" : song.studio ? "✦ Créée au studio" : song.audioFile ? "Audio importé" : "Voix guide seule"}</span>
+        <span>{song.id === WARMUP_ID ? "🎵 Exercices de voix" : song.builtin ? "Synthé intégré" : song.studio ? "✦ Créée au studio" : song.audioFile ? "Audio importé" : "Voix guide seule"}</span>
         <span className="ml-auto text-gold">{best !== undefined ? `Record ${best.toLocaleString("fr-FR")}` : "Pas encore de record"}</span>
         {onEdit && (
           <button
