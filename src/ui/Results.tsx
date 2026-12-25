@@ -4,6 +4,7 @@ import { takeExtension, useTake } from "../audio/take";
 import { isSingable, type Song } from "../data/types";
 import { artistById } from "../game/artists";
 import type { VocalProfile } from "../game/performance";
+import { useTrophies } from "../game/progress";
 import { allSongs, useGame, type GameResult } from "../game/store";
 import { Button, Panel } from "./common";
 import { downloadBlob, safeFileName } from "./download";
@@ -60,6 +61,7 @@ export function Results() {
               ) : (
                 <div className="mt-1 text-white/60">Record : {store.bestScores[r.songId]?.score.toLocaleString("fr-FR")}</div>
               )}
+              {r.previousAttempt && <ProgressLine previous={r.previousAttempt.score} now={r.score} />}
             </div>
             <div className="grid grid-cols-3 gap-2">
               {stat("Précision", `${r.accuracy.toFixed(1)} %`)}
@@ -73,7 +75,7 @@ export function Results() {
               {stat("Notes", r.totalNotes)}
             </div>
           </div>
-          {r.profile && <ProfilePanel profile={r.profile} />}
+          {r.profile && <ProfilePanel profile={r.profile} previous={r.previousAttempt?.axes} />}
         </div>
         {r.trace && r.trace.length > 10 && <PerformanceGraph song={song} result={r} />}
         <div className="flex justify-end gap-3">
@@ -86,7 +88,21 @@ export function Results() {
   );
 }
 
-function ProfilePanel({ profile }: { profile: VocalProfile }) {
+/** Comparaison avec la partie précédente sur la même chanson. */
+function ProgressLine({ previous, now }: { previous: number; now: number }) {
+  const d = now - previous;
+  return (
+    <div className="mt-0.5 text-sm text-white/55">
+      Partie précédente : {previous.toLocaleString("fr-FR")}{" "}
+      <span className={d >= 0 ? "font-bold text-emerald-300" : "font-bold text-rose-300"}>
+        {d >= 0 ? "▲ +" : "▼ "}
+        {d.toLocaleString("fr-FR")}
+      </span>
+    </div>
+  );
+}
+
+function ProfilePanel({ profile, previous }: { profile: VocalProfile; previous?: number[] }) {
   return (
     <div className="rounded-2xl bg-white/[0.04] p-4">
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -103,7 +119,10 @@ function ProfilePanel({ profile }: { profile: VocalProfile }) {
         )}
       </div>
       <div className="mt-2 flex flex-wrap items-center gap-4">
-        <Radar axes={profile.axes} />
+        <div className="shrink-0">
+          <Radar axes={profile.axes} previous={previous?.length === profile.axes.length ? previous : undefined} />
+          {previous?.length === profile.axes.length && <div className="-mt-1 text-center text-[11px] text-white/45">pointillés = ta partie précédente</div>}
+        </div>
         <div className="min-w-[14rem] flex-1 space-y-2 text-sm">
           {profile.strength && (
             <div className="text-emerald-200">
@@ -128,7 +147,7 @@ function ProfilePanel({ profile }: { profile: VocalProfile }) {
 }
 
 /** Diagramme radar SVG (0..100 par axe). */
-function Radar({ axes }: { axes: VocalProfile["axes"] }) {
+function Radar({ axes, previous }: { axes: VocalProfile["axes"]; previous?: number[] }) {
   const W = 290;
   const H = 230;
   const cx = W / 2;
@@ -155,13 +174,31 @@ function Radar({ axes }: { axes: VocalProfile["axes"] }) {
         return <line key={i} x1={cx} y1={c} x2={x} y2={y} stroke="rgba(255,255,255,0.1)" />;
       })}
       <polygon points={poly} fill="url(#radarFill)" stroke="#fbcfe8" strokeWidth={1.5} />
+      {previous && (
+        <polygon
+          points={previous.map((v, i) => pt(i, Math.max(4, v)).join(",")).join(" ")}
+          fill="none"
+          stroke="rgba(255,255,255,0.6)"
+          strokeWidth={1.2}
+          strokeDasharray="4 3"
+        />
+      )}
       {axes.map((ax, i) => {
         const [x, y] = pt(i, 122);
         const anchor = x < cx - 8 ? "end" : x > cx + 8 ? "start" : "middle";
         return (
           <g key={ax.key}>
             <text x={x} y={y - 4} textAnchor={anchor} fontSize="11" fill="rgba(255,255,255,0.75)">{ax.label}</text>
-            <text x={x} y={y + 9} textAnchor={anchor} fontSize="11" fontWeight="800" fill="#ffffff">{ax.value}</text>
+            <text x={x} y={y + 9} textAnchor={anchor} fontSize="11" fontWeight="800" fill="#ffffff">
+              {ax.value}
+              {previous && Math.round(ax.value - previous[i]) !== 0 && (
+                <tspan fill={ax.value > previous[i] ? "#6ee7b7" : "#fda4af"} fontWeight="700">
+                  {" "}
+                  {ax.value > previous[i] ? "+" : ""}
+                  {Math.round(ax.value - previous[i])}
+                </tspan>
+              )}
+            </text>
           </g>
         );
       })}
@@ -232,6 +269,7 @@ function useReplay(song: Song) {
       // Démarre au début du chant plutôt que pendant le décompte.
       if (pos === null && take) a.currentTime = Math.max(0, graphRange(song)[0] - take.offset - 1);
       void a.play();
+      useTrophies.getState().unlock("sound-engineer");
     } else a.pause();
   };
 

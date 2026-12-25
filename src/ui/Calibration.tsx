@@ -4,6 +4,7 @@ import { CLICK_COUNT, compensationFor, measureLatency } from "../audio/latency";
 import { MicInput, type MicDevice } from "../audio/mic";
 import { noteName } from "../audio/pitchMath";
 import { applyVoiceSettings, mic } from "../game/devices";
+import { useTrophies } from "../game/progress";
 import { useGame } from "../game/store";
 import { Button, Panel, ScreenTitle, Slider, useFrameValue } from "./common";
 
@@ -55,6 +56,7 @@ export function Calibration() {
     }
     const comp = compensationFor(res.roundTrip);
     update({ latencyMs: comp });
+    useTrophies.getState().unlock("on-time");
     const shaky = res.spread > 0.025;
     setLatTest((s) => ({
       ...s,

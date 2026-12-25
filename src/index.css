@@ -22,6 +22,20 @@ body { font-family: var(--font-display); color: #fff; }
   color: transparent;
 }
 
+@keyframes trophyIn {
+  0% {
+    opacity: 0;
+    transform: translateY(-24px) scale(0.9);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(4px) scale(1.04);
+  }
+  100% {
+    transform: translateY(0) scale(1);
+  }
+}
+
 @keyframes pop-in {
   0% { transform: translate(-50%, 10px) scale(0.6); opacity: 0; }
   20% { transform: translate(-50%, 0) scale(1.15); opacity: 1; }

@@ -8,6 +8,9 @@ test("le menu s'affiche avec la scène 3D", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Jouer", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Studio/ })).toBeVisible();
   await expect(page.locator("canvas").first()).toBeVisible();
+  await page.getByRole("button", { name: /Trophées 0\/15/ }).click();
+  await expect(page.getByText("0 / 15 débloqués")).toBeVisible();
+  await page.getByRole("button", { name: "Fermer" }).click();
   expect(errors).toEqual([]);
 });
 
@@ -35,6 +38,7 @@ test("partie complète au micro (simulé) : résultats, profil vocal, réécoute
   await page.goto("/");
   await startSong(page, /Velvet/, "Néon Cascade");
   await expect(page.getByText(/Résultats · Velvet/)).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByText(/Trophée débloqué/)).toBeVisible();
   await expect(page.getByText("Profil vocal")).toBeVisible();
   await expect(page.getByText(/Voix : /)).toBeVisible();
   await expect(page.getByText("Ta prestation")).toBeVisible();

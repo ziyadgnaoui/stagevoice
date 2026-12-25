@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { TROPHIES, useTrophies } from "../game/progress";
 import { useGame } from "../game/store";
 import { isDesktop } from "../game/persist";
 import { Button, Panel, Slider } from "./common";
+import { TrophyCase } from "./Trophies";
 
 const NEWS_VERSION = "0.2.0";
 const NEWS_KEY = "stagevoice.news";
@@ -67,6 +69,8 @@ export function MainMenu() {
   const settings = useGame((s) => s.settings);
   const update = useGame((s) => s.updateSettings);
   const [more, setMore] = useState(false);
+  const [trophiesOpen, setTrophiesOpen] = useState(false);
+  const trophyCount = useTrophies((s) => TROPHIES.filter((t) => s.unlocked[t.id]).length);
 
   return (
     <div className="relative flex h-full items-center px-16">
@@ -85,9 +89,14 @@ export function MainMenu() {
           <Button variant="ghost" className="border-fuchsia-400/50 bg-fuchsia-500/10" onClick={() => go("studio")}>
             ✦ Studio : créer une partition depuis un MP3
           </Button>
-          <Button variant="ghost" onClick={() => openCalibration("menu")}>
-            Calibrer le micro
-          </Button>
+          <div className="grid grid-cols-2 gap-3">
+            <Button variant="ghost" onClick={() => openCalibration("menu")}>
+              Calibrer le micro
+            </Button>
+            <Button variant="ghost" className="border-amber-300/40 bg-amber-300/5" onClick={() => setTrophiesOpen(true)}>
+              🏆 Trophées {trophyCount}/{TROPHIES.length}
+            </Button>
+          </div>
         </div>
 
         <Panel className="mt-8 space-y-4 [@media(max-height:760px)]:mt-5">
@@ -147,6 +156,7 @@ export function MainMenu() {
         </p>
       </div>
       <WhatsNew onStudio={() => go("studio")} onCalibrate={() => openCalibration("menu")} />
+      {trophiesOpen && <TrophyCase onClose={() => setTrophiesOpen(false)} />}
     </div>
   );
 }

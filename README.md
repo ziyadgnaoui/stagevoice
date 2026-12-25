@@ -9,6 +9,7 @@ Jeu de karaoké 3D pour ordinateur : choisissez un artiste et une chanson, chant
 - 🎧 **Réécoute** : votre prestation (musique + voix avec un léger effet studio) est enregistrée pendant la partie ; réécoutez-la en suivant la courbe de votre voix, ou téléchargez-la.
 - ⏱️ **Test de latence automatique** : quelques clics suffisent pour caler parfaitement la voix sur la musique, même avec un casque Bluetooth.
 - 🏟️ **Le public chante avec vous** : quand la salle est chaude, la foule reprend le refrain (chœur synthétique qui suit la mélodie).
+- 🏆 **Progression et trophées** : chaque partie est comparée à la précédente (score et radar), et 15 trophées récompensent la justesse, le souffle, les combos… et la découverte du Studio.
 
 **Stack** : Electron · Vite · React 19 · TypeScript · Three.js (@react-three/fiber + drei) · Tailwind CSS v4 · Web Audio API (détection de hauteur YIN) · zustand.
 
@@ -125,6 +126,8 @@ Donnez ensuite le morceau complet **et** `vocals.wav` au Studio : la mélodie es
 ## Après la chanson : profil vocal et réécoute
 
 - **Profil vocal** : *Justesse* (part du temps à moins de 50 cents de la note), *Stabilité* (dérive sur les notes tenues), *Rythme* (attaques à ±100 ms), *Souffle* (respirations dans les silences), *Endurance* (fin de chanson comparée au début), *Expressivité* (vibrato détecté). S'y ajoutent la tessiture chantée, un type de voix estimé (basse → soprano), le biais de justesse moyen, l'avance ou le retard des attaques et jusqu'à trois conseils concrets.
+- **Progression** : à partir de la deuxième partie sur une chanson, le radar montre en pointillés la partie précédente et l'écart sur chaque axe ; le score est comparé lui aussi.
+- **Trophées** (menu → 🏆) : 15 trophées, de « Premier concert » à « Rang S » en passant par « Maîtrise du souffle », « Vibrato », « Compositeur » (Studio) ou « Pile à l'heure » (test de latence). Les trophées de performance ne sont pas attribués quand la voix simulée chante à votre place.
 - **Ta prestation** : toute la chanson d'un coup d'œil, notes visées en gris et voix chantée colorée par verdict.
 - **Réécoute** (en mode micro) : « ▶ Réécouter ma prestation » rejoue la musique avec votre voix, une tête de lecture parcourt la courbe et un clic sur la courbe saute au passage. « ⬇ Télécharger » enregistre le fichier (`.webm`). L'enregistrement reste en mémoire et disparaît à la partie suivante : rien n'est conservé ni envoyé sans votre action.
 
@@ -169,7 +172,7 @@ src/audio/       context.ts, mic.ts (getUserMedia + noise gate + médiane), yin.
                  take.ts (enregistrement de la prestation), latency.ts (test de latence par clics),
                  choir.ts (le public reprend la mélodie)
 src/game/        session.ts (boucle 60 Hz), scoring.ts (score, combo, hype, respirations),
-                 performance.ts (profil vocal), store.ts (écrans menu → artist → song → calibration →
+                 performance.ts (profil vocal), progress.ts (historique, trophées), store.ts (écrans menu → artist → song → calibration →
                  playing → results, studio), live.ts (état temps réel partagé), artists.ts, persist.ts, devices.ts
 src/transcribe/  moteur MP3 → partition : dsp.ts (FFT, médianes, Otsu), spectrum.ts (STFT, centre
                  stéréo, HPSS), melody.ts (saillance, Viterbi, voisement), tempo.ts, notes.ts
@@ -200,7 +203,7 @@ Choix techniques :
 
 ## Tests
 
-- **Unitaires** (`npm test`, Vitest, 70 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
+- **Unitaires** (`npm test`, Vitest, 74 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
 - **De bout en bout** (`npm run test:e2e`, Playwright) : le jeu compilé est piloté dans Chrome avec un **micro simulé** (fichier WAV) : menu, partie sans micro avec pause, partie complète au micro jusqu'aux résultats avec réécoute et téléchargement, Studio (audio → partition → export UltraStar vérifié note à note → partie), dictée vocale et calibration. Chrome ou Edge doit être installé (`PW_CHANNEL=msedge` pour Edge).
 - **CI GitHub Actions** : typecheck, tests unitaires, builds, audit des dépendances et tests de bout en bout à chaque pull request.
 

@@ -4,6 +4,7 @@ import { estimatedLatency } from "../../audio/latency";
 import { noteName } from "../../audio/pitchMath";
 import { ensureMic, mic } from "../../game/devices";
 import { readAudio, storeAudio } from "../../game/persist";
+import { useTrophies } from "../../game/progress";
 import { useGame } from "../../game/store";
 import type { Song } from "../../data/types";
 import { alignLyrics, type LyricNote } from "../../transcribe/align";
@@ -334,6 +335,7 @@ function Editor() {
       next,
       next.filter((n) => n.start >= a - 1e-6 && n.end <= b + 1e-6).map((n) => n.id),
     );
+    useTrophies.getState().unlock("dictation");
     setNotice(
       `${notes.length} notes dictées (${a.toFixed(1)} s → ${b.toFixed(1)} s). ` +
         (full ? "Paroles reposées. " : syl.length ? "« Paroles… » pour reposer les paroles. " : "") +
@@ -501,6 +503,7 @@ function Editor() {
       if (!audioFile) audioFile = await storeAudio(`${id}.${st.source!.ext}`, st.source!.bytes);
       const song = { ...buildSong(audioFile), id };
       await game.addSong(song);
+      useTrophies.getState().unlock("composer");
       useStudio.setState({ editingSongId: id, dirty: false });
       setSaving("Enregistré dans ta bibliothèque ✓");
       window.setTimeout(() => setSaving(null), 2200);

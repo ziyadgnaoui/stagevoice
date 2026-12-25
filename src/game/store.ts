@@ -3,6 +3,7 @@ import { DEMO_SONGS } from "../data/songs";
 import type { Song } from "../data/types";
 import type { ArtistId } from "./artists";
 import { loadLibrary, loadScores, saveLibrary, saveScores, deleteAudio, type BestScores } from "./persist";
+import { loadHistory, pushAttempt, useTrophies, type Attempt } from "./progress";
 import type { VocalProfile } from "./performance";
 import type { ScoreSnapshot } from "./scoring";
 
@@ -36,6 +37,10 @@ export interface GameResult extends ScoreSnapshot {
   profile?: VocalProfile;
   /** Courbe chantée (temps, hauteur brute) sous-échantillonnée pour le graphique de fin. */
   trace?: { t: number; sung: number }[];
+  /** Partie précédente sur la même chanson (pour mesurer la progression). */
+  previousAttempt?: Attempt | null;
+  /** Trophées débloqués par cette partie. */
+  newTrophies?: string[];
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -84,7 +89,7 @@ interface GameStore {
   init(): Promise<void>;
   addSong(song: Song): Promise<void>;
   removeSong(id: string): Promise<void>;
-  recordResult(r: Omit<GameResult, "isBest" | "previousBest">): Promise<void>;
+  recordResult(r: Omit<GameResult, "isBest" | "previousBest" | "previousAttempt" | "newTrophies">): Promise<void>;
   startRun(): void;
 }
 
@@ -129,7 +134,29 @@ export const useGame = create<GameStore>((set, get) => ({
   recordResult: async (r) => {
     const prev = get().bestScores[r.songId];
     const isBest = !prev || r.score > prev.score;
-    const result: GameResult = { ...r, isBest, previousBest: prev?.score ?? null };
+    const previousAttempt = pushAttempt(r.songId, {
+      date: new Date().toISOString(),
+      score: r.score,
+      accuracy: r.accuracy,
+      artistId: r.artistId,
+      axes: r.profile?.axes.map((a) => a.value),
+    });
+    // Pas de trophée de performance quand c'est la voix simulée qui chante.
+    const auto = get().settings.inputMode === "debug" && get().settings.autoSing;
+    const newTrophies = auto
+      ? []
+      : useTrophies.getState().evaluate({
+          snapshot: r,
+          rank: r.rank,
+          breaths: r.breaths,
+          totalNotes: r.totalNotes,
+          profile: r.profile,
+          artistId: r.artistId,
+          songId: r.songId,
+          improvedBest: !!prev && r.score > prev.score,
+          history: loadHistory(),
+        });
+    const result: GameResult = { ...r, isBest, previousBest: prev?.score ?? null, previousAttempt, newTrophies };
     if (isBest) {
       const bestScores = {
         ...get().bestScores,

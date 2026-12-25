@@ -7,6 +7,7 @@ import { MainMenu } from "./ui/MainMenu";
 import { PlayScreen } from "./ui/PlayScreen";
 import { Results } from "./ui/Results";
 import { SongSelect } from "./ui/SongSelect";
+import { TrophyToasts } from "./ui/Trophies";
 import { Studio } from "./ui/studio/Studio";
 
 export function App() {
@@ -30,6 +31,7 @@ export function App() {
         {screen === "results" && <Results />}
         {screen === "studio" && <Studio />}
       </div>
+      <TrophyToasts />
     </div>
   );
 }

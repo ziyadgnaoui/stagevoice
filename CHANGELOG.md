@@ -10,6 +10,7 @@
 - **Test de latence automatique** dans la calibration (clics joués et réécoutés par le micro, ou tapés dans les mains au casque).
 - **Dictée vocale** dans le Studio : chanter par-dessus le morceau pour écrire les notes d'un passage.
 - **Le public chante avec vous** : chœur de foule synthétique sur les refrains quand la hype est haute.
+- **Progression et trophées** : comparaison avec la partie précédente (score, radar en pointillés, écart par axe), 15 trophées avec annonce à l'écran et vitrine dans le menu.
 - Carte « Nouveau » dans le menu, réglages repliables, interface adaptée aux écrans 1280×720.
 - **Nouvelle scène** : piste de notes défilante avec trace de la voix, bloom réglable, batterie, amplis, clavier et machines à flammes modélisés en code, flammes, confettis et lasers sur les refrains et les combos.
 
@@ -22,7 +23,7 @@
 
 ### Qualité
 
-- 70 tests unitaires (dont la précision de la transcription sur des chansons de synthèse) et 6 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
+- 74 tests unitaires (dont la précision de la transcription sur des chansons de synthèse) et 6 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
 
 ## 0.1.0 (19 décembre 2026)
 
