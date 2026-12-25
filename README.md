@@ -204,7 +204,7 @@ Choix techniques :
 
 ## Tests
 
-- **Unitaires** (`npm test`, Vitest, 74 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
+- **Unitaires** (`npm test`, Vitest, 75 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
 - **De bout en bout** (`npm run test:e2e`, Playwright) : le jeu compilé est piloté dans Chrome avec un **micro simulé** (fichier WAV) : menu, partie sans micro avec pause, partie complète au micro jusqu'aux résultats avec réécoute et téléchargement, Studio (audio → partition → export UltraStar vérifié note à note → partie), dictée vocale et calibration. Chrome ou Edge doit être installé (`PW_CHANNEL=msedge` pour Edge).
 - **CI GitHub Actions** : typecheck, tests unitaires, builds, audit des dépendances et tests de bout en bout à chaque pull request.
 
