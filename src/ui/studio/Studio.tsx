@@ -450,7 +450,10 @@ function Editor() {
       else if (!ctrl && e.key.toLowerCase() === "g") s.setType("golden");
       else if (!ctrl && e.key.toLowerCase() === "f") s.setType("freestyle");
       else if (!ctrl && e.key.toLowerCase() === "l") s.toggleNewLine();
-      else if (e.key === "Tab") {
+      else if ((e.key === "d" || e.key === "D") && !ctrl) {
+        e.preventDefault();
+        nextDoubtful();
+      } else if (e.key === "Tab") {
         e.preventDefault();
         const i = s.notes.findIndex((n) => s.selected.includes(n.id));
         const j = i < 0 ? 0 : Math.max(0, Math.min(s.notes.length - 1, i + (e.shiftKey ? -1 : 1)));
@@ -482,6 +485,18 @@ function Editor() {
   const selectedNotes = st.notes.filter((n) => st.selected.includes(n.id));
   const one: StudioNote | undefined = selectedNotes.length === 1 ? selectedNotes[0] : undefined;
   const lowConf = st.notes.filter((n) => n.conf < 0.5).length;
+
+  /** Passe à la prochaine note peu sûre (après la sélection ou la tête de lecture) et la fait écouter. */
+  function nextDoubtful() {
+    const s = useStudio.getState();
+    const doubtful = s.notes.filter((n) => n.conf < 0.5);
+    if (!doubtful.length || !preview) return;
+    const cur = s.notes.find((n) => s.selected.includes(n.id));
+    const from = cur ? cur.start + 1e-3 : preview.time;
+    const n = doubtful.find((x) => x.start > from) ?? doubtful[0];
+    s.select([n.id]);
+    void preview.play(Math.max(0, n.start - 0.8));
+  }
 
   const buildSong = (audioFile?: string): Song =>
     toSong(st.notes, {
@@ -543,7 +558,15 @@ function Editor() {
         </div>
         <div className="ml-auto flex items-center gap-2 text-sm text-white/60">
           <span>{st.notes.length} notes</span>
-          {lowConf > 0 && <span className="rounded bg-orange-500/20 px-2 py-0.5 text-orange-200">{lowConf} à vérifier</span>}
+          {lowConf > 0 && (
+            <button
+              className="rounded bg-orange-500/20 px-2 py-0.5 text-orange-200 hover:bg-orange-500/35"
+              onClick={nextDoubtful}
+              title="Aller à la prochaine note peu sûre et l'écouter (raccourci : D)"
+            >
+              {lowConf} à vérifier ▸
+            </button>
+          )}
         </div>
       </div>
 
@@ -654,6 +677,7 @@ function Editor() {
               <span><b>G</b> : note en or · <b>F</b> : libre · <b>L</b> : nouvelle ligne</span>
               <span><b>Espace</b> : lecture · <b>Tab</b> : note suivante</span>
               <span><b>Entrée</b> : modifier la syllabe · <b>Ctrl+Z</b> : annuler</span>
+              <span><b>D</b> : prochaine note douteuse (orange)</span>
               <span><b>Molette</b> : défiler · <b>Ctrl+molette</b> : zoom</span>
               <span><b>Alt+molette</b> : monter / descendre</span>
             </div>

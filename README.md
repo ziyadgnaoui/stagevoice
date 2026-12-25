@@ -96,6 +96,7 @@ L'analyse se fait entièrement dans l'application (dans un *Web Worker*, sans bl
 | Couper, fusionner, effacer | S, M, Suppr |
 | Note en or, note libre, nouvelle ligne | G, F, L |
 | Lecture, note suivante, modifier la syllabe | Espace, Tab, Entrée |
+| Prochaine note douteuse (entourée d'orange), écoutée aussitôt | D (ou le badge « à vérifier ») |
 | Annuler / rétablir | Ctrl+Z / Ctrl+Y |
 | Défiler, zoomer, monter/descendre | Molette, Ctrl+molette, Alt+molette |
 
