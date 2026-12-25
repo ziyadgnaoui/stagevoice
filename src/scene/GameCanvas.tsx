@@ -44,6 +44,7 @@ function Scene3D() {
   return (
     <Canvas
       className="!absolute inset-0"
+      frameloop={screen === "studio" ? "never" : "always"}
       dpr={[1, 1.75]}
       camera={{ fov: 55, near: 0.1, far: 120, position: [0, 3, 8] }}
       gl={{ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true }}

@@ -5,7 +5,7 @@ import type { ArtistId } from "./artists";
 import { loadLibrary, loadScores, saveLibrary, saveScores, deleteAudio, type BestScores } from "./persist";
 import type { ScoreSnapshot } from "./scoring";
 
-export type Screen = "menu" | "artist" | "song" | "calibration" | "playing" | "results";
+export type Screen = "menu" | "artist" | "song" | "calibration" | "playing" | "results" | "studio";
 
 export interface Settings {
   inputMode: "mic" | "debug";

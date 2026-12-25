@@ -52,6 +52,7 @@ export class GameSession {
     resetLive();
     live.duration = this.duration;
     live.bpm = this.opts.song.bpm;
+    live.beatOffset = this.opts.song.beatOffset ?? 0;
     live.phase = "countdown";
     this.opts.debug?.attach();
     this.player.start(this.opts.song, { leadIn: LEAD_IN, audio: this.opts.audio, guideVolume: this.opts.guideVolume });

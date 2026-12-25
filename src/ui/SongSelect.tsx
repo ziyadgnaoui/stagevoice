@@ -4,6 +4,7 @@ import { DEMO_SONGS } from "../data/songs";
 import { songDuration, type Song } from "../data/types";
 import { storeAudio } from "../game/persist";
 import { allSongs, useGame } from "../game/store";
+import { openSongInStudio } from "./studio/Studio";
 import { Button, DIFFICULTY_COLOR, DIFFICULTY_LABEL, Panel, ScreenTitle, formatTime } from "./common";
 
 export function SongSelect() {
@@ -11,7 +12,18 @@ export function SongSelect() {
   const songs = allSongs(state);
   const { songId, setSong, go, bestScores, settings, startRun, openCalibration, removeSong } = state;
   const [importOpen, setImportOpen] = useState(false);
+  const [studioMsg, setStudioMsg] = useState<string | null>(null);
   const selected = songs.find((s) => s.id === songId) ?? songs[0];
+
+  const editInStudio = async (song: Song) => {
+    try {
+      await openSongInStudio(song, (p) => setStudioMsg(`${p.label}… ${Math.round(p.p * 100)} %`));
+      setStudioMsg(null);
+      go("studio");
+    } catch (e) {
+      setStudioMsg((e as Error).message);
+    }
+  };
 
   const play = () => {
     if (settings.inputMode === "mic" && !settings.calibrated) openCalibration("song");
@@ -37,22 +49,34 @@ export function SongSelect() {
         <ScreenTitle kicker="Étape 2 / 2" title="Choisissez la chanson" />
         <div className="flex-1 space-y-2 overflow-y-auto pr-1">
           {songs.map((s) => (
-            <SongCard key={s.id} song={s} selected={s.id === selected.id} best={bestScores[s.id]?.score} onClick={() => setSong(s.id)} onDelete={s.builtin ? undefined : () => void removeSong(s.id)} />
+            <SongCard
+              key={s.id}
+              song={s}
+              selected={s.id === selected.id}
+              best={bestScores[s.id]?.score}
+              onClick={() => setSong(s.id)}
+              onDelete={s.builtin ? undefined : () => void removeSong(s.id)}
+              onEdit={s.builtin || !s.audioFile ? undefined : () => void editInStudio(s)}
+            />
           ))}
         </div>
         <div className="mt-4 flex flex-wrap gap-3">
           <Button variant="ghost" onClick={() => go("artist")}>← Artiste</Button>
           <Button variant="ghost" onClick={() => setImportOpen(true)}>Importer…</Button>
+          <Button variant="ghost" onClick={() => go("studio")}>✦ Créer depuis un MP3</Button>
           <Button className="flex-1" onClick={play}>Chanter « {selected.title} »</Button>
         </div>
         {settings.inputMode === "debug" && <p className="mt-2 text-xs text-amber-200/80">Mode sans micro actif (clavier / chant auto).</p>}
+        {studioMsg && <p className="mt-2 text-xs text-cyan-200/90">{studioMsg}</p>}
       </div>
       {importOpen && <ImportDialog onClose={() => setImportOpen(false)} />}
     </div>
   );
 }
 
-function SongCard({ song, selected, best, onClick, onDelete }: { song: Song; selected: boolean; best?: number; onClick: () => void; onDelete?: () => void }) {
+function SongCard({
+  song, selected, best, onClick, onDelete, onEdit,
+}: { song: Song; selected: boolean; best?: number; onClick: () => void; onDelete?: () => void; onEdit?: () => void }) {
   return (
     <div
       onClick={onClick}
@@ -68,8 +92,19 @@ function SongCard({ song, selected, best, onClick, onDelete }: { song: Song; sel
       <div className="mt-1 flex items-center gap-4 text-xs text-white/50">
         <span>{Math.round(song.bpm)} BPM</span>
         <span>{formatTime(songDuration(song))}</span>
-        <span>{song.builtin ? "Synthé intégré" : song.audioFile ? "Audio importé" : "Voix guide seule"}</span>
+        <span>{song.builtin ? "Synthé intégré" : song.studio ? "✦ Créée au studio" : song.audioFile ? "Audio importé" : "Voix guide seule"}</span>
         <span className="ml-auto text-gold">{best !== undefined ? `Record ${best.toLocaleString("fr-FR")}` : "Pas encore de record"}</span>
+        {onEdit && (
+          <button
+            className="text-cyan-300/80 hover:text-cyan-200"
+            onClick={(e) => {
+              e.stopPropagation();
+              onEdit();
+            }}
+          >
+            Studio
+          </button>
+        )}
         {onDelete && (
           <button
             className="text-red-300/70 hover:text-red-300"

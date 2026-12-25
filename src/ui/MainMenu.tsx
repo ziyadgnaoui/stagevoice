@@ -22,6 +22,9 @@ export function MainMenu() {
           <Button className="py-4 text-xl" onClick={() => go("artist")}>
             Jouer
           </Button>
+          <Button variant="ghost" className="border-fuchsia-400/50 bg-fuchsia-500/10" onClick={() => go("studio")}>
+            ✦ Studio : créer une partition depuis un MP3
+          </Button>
           <Button variant="ghost" onClick={() => openCalibration("menu")}>
             Calibrer le micro
           </Button>

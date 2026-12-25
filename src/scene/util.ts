@@ -4,7 +4,7 @@ import { live } from "../game/live";
 /** Phase 0..1 dans le temps courant (calée sur le BPM de la chanson ou d'un tempo de menu). */
 export function beatPhase(clockTime: number): { phase: number; beat: number } {
   const playing = live.phase === "playing" || live.phase === "countdown" || live.phase === "paused";
-  const t = playing ? live.songTime : clockTime;
+  const t = playing ? live.songTime - live.beatOffset : clockTime;
   const bpm = playing ? live.bpm : 96;
   const b = (t * bpm) / 60;
   return { phase: b - Math.floor(b), beat: Math.floor(b) };

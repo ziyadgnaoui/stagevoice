@@ -7,6 +7,7 @@ import { MainMenu } from "./ui/MainMenu";
 import { PlayScreen } from "./ui/PlayScreen";
 import { Results } from "./ui/Results";
 import { SongSelect } from "./ui/SongSelect";
+import { Studio } from "./ui/studio/Studio";
 
 export function App() {
   const screen = useGame((s) => s.screen);
@@ -27,6 +28,7 @@ export function App() {
         {screen === "calibration" && <Calibration />}
         {screen === "playing" && <PlayScreen key={runId} />}
         {screen === "results" && <Results />}
+        {screen === "studio" && <Studio />}
       </div>
     </div>
   );

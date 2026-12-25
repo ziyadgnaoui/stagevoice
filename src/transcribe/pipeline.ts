@@ -40,8 +40,8 @@ export interface TranscribeResult {
   /** Écart d'accordage du chanteur (cents). */
   tuningCents: number;
   duration: number;
-  /** Courbe de hauteur détectée (MIDI, NaN hors voix), pour l'éditeur. */
-  contour: { fps: number; midi: Float32Array };
+  /** Courbe de hauteur détectée (MIDI, NaN hors voix) et ligne mélodique brute, pour l'éditeur. */
+  contour: { fps: number; midi: Float32Array; raw: Float32Array };
   stats: {
     voicedRatio: number;
     syllables: number;
@@ -112,8 +112,10 @@ export function transcribe(
 
   let voicedCount = 0;
   const contour = new Float32Array(track.frames);
+  const raw = new Float32Array(track.frames);
   for (let t = 0; t < track.frames; t++) {
-    contour[t] = track.voiced[t] ? track.midi[t] - tuning : NaN;
+    raw[t] = track.midi[t] - tuning;
+    contour[t] = track.voiced[t] ? raw[t] : NaN;
     voicedCount += track.voiced[t];
   }
   return {
@@ -124,7 +126,7 @@ export function transcribe(
     key,
     tuningCents: Math.round(tuning * 100),
     duration: voice.left.length / ANALYSIS_SR,
-    contour: { fps, midi: contour },
+    contour: { fps, midi: contour, raw },
     stats: { voicedRatio: voicedCount / Math.max(1, track.frames), syllables: syl.length, align: alignStats, elapsedMs: Date.now() - t0 },
   };
 }

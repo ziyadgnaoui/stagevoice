@@ -45,7 +45,8 @@ export function alignLyrics(notes: DraftNote[], syl: Syllable[]): { notes: Lyric
   const lineCost = (i: number, j: number) => {
     const g = gap(i);
     if (syl[j].lineStart && j > 0) return 1.2 * (1 - Math.min(g, 0.6) / 0.6);
-    if (!syl[j].lineStart && i > 0 && g > 0.8) return 0.3 + 0.6 * Math.min(1, (g - 0.8) / 1.0);
+    // Un long silence au milieu d'une ligne de paroles est peu probable (souvent une note parasite avant).
+    if (!syl[j].lineStart && i > 0 && g > 0.8) return 0.3 + 2.2 * Math.min(1, (g - 0.8) / 1.5);
     return 0;
   };
   const relax = (from: number, to: number, cost: number, code: number) => {
@@ -62,7 +63,7 @@ export function alignLyrics(notes: DraftNote[], syl: Syllable[]): { notes: Lyric
       if (j < S) relax(here, here + 1, 1.6, SKIP);
       if (i === N) continue;
       const nextRow = (i + 1) * W + j;
-      relax(here, nextRow, 0.9 + 0.6 * notes[i].conf + 0.5 * Math.min(1, dur(i) / 0.5), DROP);
+      relax(here, nextRow, 0.6 + 0.6 * notes[i].conf + 0.8 * Math.min(1, dur(i) / 0.5), DROP);
       if (j > 0 && i > 0) {
         const samePitch = notes[i].midi === notes[i - 1].midi ? 0.35 : 0;
         relax(here, nextRow, 0.55 + (gap(i) > 0.25 ? 2 : 0) + samePitch, MELISMA);

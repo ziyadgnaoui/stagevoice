@@ -68,7 +68,7 @@ function registerIpc(): void {
   });
   handle("audio:write", async (name: string, bytes: Uint8Array) => {
     if (!(bytes instanceof Uint8Array) || bytes.byteLength > MAX_AUDIO_BYTES) throw new Error("Fichier audio invalide ou trop volumineux");
-    if (!/\.(mp3|wav|ogg)$/i.test(String(name))) throw new Error("Format audio non pris en charge");
+    if (!/\.(mp3|wav|ogg|oga|m4a|aac|flac|webm|opus)$/i.test(String(name))) throw new Error("Format audio non pris en charge");
     const file = path.join(audioDir(), safeAudioName(name));
     await fs.mkdir(audioDir(), { recursive: true });
     await fs.writeFile(file, Buffer.from(bytes));

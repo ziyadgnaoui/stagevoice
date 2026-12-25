@@ -10,6 +10,8 @@ export interface LiveState {
   songTime: number;
   duration: number;
   bpm: number;
+  /** Instant (s) du premier temps de la grille (chansons importées / studio). */
+  beatOffset: number;
   /** Note cible en cours (ou prochaine pendant un silence), MIDI. */
   targetMidi: number | null;
   /** Note chantée détectée (MIDI fractionnaire) ou null. */
@@ -37,6 +39,7 @@ export const live: LiveState = {
   songTime: 0,
   duration: 0,
   bpm: 100,
+  beatOffset: 0,
   targetMidi: null,
   sungMidi: null,
   cents: null,
