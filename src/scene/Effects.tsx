@@ -8,6 +8,29 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { live } from "../game/live";
 
 /**
+ * Garde-fou : un seul pixel NaN/Inf (reflet extrême, normale dégénérée…) suffit à
+ * contaminer tout le flou du bloom et à noircir l'écran. On neutralise ces valeurs
+ * (test sur les bits de l'exposant, insensible aux optimisations « fast-math »)
+ * et on borne les très fortes intensités avant le filtre de luminosité.
+ */
+const SANITIZE_GLSL = /* glsl */ `
+vec4 svSanitize( vec4 c ) {
+  bvec4 bad = equal( floatBitsToUint( c ) & uvec4( 0x7f800000u ), uvec4( 0x7f800000u ) );
+  if ( any( bad ) ) return vec4( 0.0 );
+  return clamp( c, vec4( 0.0 ), vec4( 64.0 ) );
+}
+`;
+
+function guardBloom(bloom: UnrealBloomPass) {
+  const mat = bloom.materialHighPassFilter;
+  if (mat.fragmentShader.includes("svSanitize")) return;
+  mat.fragmentShader = mat.fragmentShader
+    .replace("void main() {", `${SANITIZE_GLSL}\nvoid main() {`)
+    .replace("vec4 texel = texture2D( tDiffuse, vUv );", "vec4 texel = svSanitize( texture2D( tDiffuse, vUv ) );");
+  mat.needsUpdate = true;
+}
+
+/**
  * Post-traitement : halo lumineux (bloom) sur tout ce qui brille (faisceaux, aura, LED, flammes).
  * Son intensité suit la hype du public et les célébrations.
  */
@@ -20,6 +43,7 @@ export function Effects() {
     const composer = new EffectComposer(gl);
     composer.addPass(new RenderPass(scene, camera));
     const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.3, 1.45);
+    guardBloom(bloom);
     composer.addPass(bloom);
     composer.addPass(new OutputPass());
     return { composer, bloom };

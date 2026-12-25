@@ -5,6 +5,7 @@ import type { Grade } from "../audio/pitchMath";
 import { applyVoiceSettings, debugVoice, ensureMic, gameVoice } from "../game/devices";
 import { live } from "../game/live";
 import { readAudio } from "../game/persist";
+import { computeProfile } from "../game/performance";
 import { rankFor } from "../game/scoring";
 import { GameSession } from "../game/session";
 import { allSongs, useGame } from "../game/store";
@@ -89,6 +90,11 @@ export function PlayScreen() {
         onFinish: (engine) => {
           const snap = engine.snapshot();
           const st = useGame.getState();
+          const frames = session?.recorder.frames ?? [];
+          const profile = computeProfile(song.notes, frames, engine.breaths);
+          // Courbe allégée pour l'écran de fin : un point toutes les 40 ms au plus.
+          const trace: { t: number; sung: number }[] = [];
+          for (const f of frames) if (!trace.length || f.t - trace[trace.length - 1].t >= 0.04) trace.push({ t: f.t, sung: f.sung });
           void st.recordResult({
             ...snap,
             songId: song.id,
@@ -96,6 +102,8 @@ export function PlayScreen() {
             rank: rankFor(snap.accuracy),
             breaths: engine.breaths,
             totalNotes: song.notes.filter(isSingable).length,
+            profile,
+            trace,
           });
         },
       });

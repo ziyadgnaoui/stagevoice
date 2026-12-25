@@ -5,6 +5,7 @@ import type { Grade } from "../audio/pitchMath";
 import type { VoiceSample, VoiceSource } from "../audio/voice";
 import { songDuration, type Song } from "../data/types";
 import { live, resetLive } from "./live";
+import { PerformanceRecorder } from "./performance";
 import { COMBO_X2, COMBO_X4, ScoreEngine, type NoteVerdict } from "./scoring";
 
 export interface SessionOptions {
@@ -28,6 +29,7 @@ const LEAD_IN = 3;
  */
 export class GameSession {
   readonly engine: ScoreEngine;
+  readonly recorder = new PerformanceRecorder();
   private player: SongPlayer;
   private raf = 0;
   private lastT = -LEAD_IN;
@@ -121,6 +123,7 @@ export class GameSession {
     for (const v of verdicts) this.handleVerdict(v);
 
     const target = e.activeIdx >= 0 ? e.notes[e.activeIdx] : e.nextSingable(ts);
+    this.recorder.push(ts, voice.midi, e.activeIdx >= 0 ? e.notes[e.activeIdx].midi : null);
     this.publishVoice(voice, target ? target.midi : null);
     live.cents = e.liveCents;
     live.grade = e.liveGrade as Grade | null;

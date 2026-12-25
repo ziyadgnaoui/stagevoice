@@ -3,6 +3,7 @@ import { DEMO_SONGS } from "../data/songs";
 import type { Song } from "../data/types";
 import type { ArtistId } from "./artists";
 import { loadLibrary, loadScores, saveLibrary, saveScores, deleteAudio, type BestScores } from "./persist";
+import type { VocalProfile } from "./performance";
 import type { ScoreSnapshot } from "./scoring";
 
 export type Screen = "menu" | "artist" | "song" | "calibration" | "playing" | "results" | "studio";
@@ -32,6 +33,9 @@ export interface GameResult extends ScoreSnapshot {
   isBest: boolean;
   previousBest: number | null;
   totalNotes: number;
+  profile?: VocalProfile;
+  /** Courbe chantée (temps, hauteur brute) sous-échantillonnée pour le graphique de fin. */
+  trace?: { t: number; sung: number }[];
 }
 
 const DEFAULT_SETTINGS: Settings = {
