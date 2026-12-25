@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { getAudioContext } from "../audio/context";
+import { estimatedLatency } from "../audio/latency";
 import { decodeAudio } from "../audio/player";
 import type { Grade } from "../audio/pitchMath";
 import { applyVoiceSettings, debugVoice, ensureMic, gameVoice, mic } from "../game/devices";
@@ -80,7 +80,7 @@ export function PlayScreen() {
         audio,
         guideVolume: audio ? 0 : s.guideVolume,
         musicVolume: s.musicVolume,
-        latency: useGame.getState().settings.inputMode === "mic" ? estimateMicLatency() + s.latencyMs / 1000 : 0,
+        latency: useGame.getState().settings.inputMode === "mic" ? estimatedLatency() + s.latencyMs / 1000 : 0,
         voiceNode: useGame.getState().settings.inputMode === "mic" ? mic.output : null,
         onVerdict: (v, golden) => {
           verdicts.current.set(v.noteIdx, v.grade);
@@ -192,11 +192,11 @@ export function PlayScreen() {
                   label="Compensation de latence"
                   value={store.settings.latencyMs}
                   min={-100}
-                  max={300}
-                  step={10}
+                  max={400}
+                  step={5}
                   onChange={(v) => {
                     store.updateSettings({ latencyMs: v });
-                    sessionRef.current?.setLatency(estimateMicLatency() + v / 1000);
+                    sessionRef.current?.setLatency(estimatedLatency() + v / 1000);
                   }}
                   format={(v) => `${v > 0 ? "+" : ""}${v} ms`}
                 />
@@ -210,12 +210,6 @@ export function PlayScreen() {
       )}
     </div>
   );
-}
-
-/** Latence estimée : sortie audio (pilote, Bluetooth…) + analyse micro (~50 ms). */
-function estimateMicLatency(): number {
-  const ctx = getAudioContext();
-  return (ctx.outputLatency || 0) + (ctx.baseLatency || 0) + 0.05;
 }
 
 function TopBar({ title, artist }: { title: string; artist: string }) {

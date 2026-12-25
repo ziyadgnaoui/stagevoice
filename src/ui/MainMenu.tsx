@@ -68,7 +68,7 @@ export function MainMenu() {
               ))}
             </div>
           </div>
-          <Slider label="Compensation de latence (si les notes « ratent » alors que vous chantez juste)" value={settings.latencyMs} min={-100} max={300} step={10} onChange={(v) => update({ latencyMs: v })} format={(v) => `${v > 0 ? "+" : ""}${v} ms`} />
+          <Slider label="Compensation de latence (si les notes « ratent » alors que vous chantez juste)" value={settings.latencyMs} min={-100} max={400} step={5} onChange={(v) => update({ latencyMs: v })} format={(v) => `${v > 0 ? "+" : ""}${v} ms`} />
         </Panel>
         <p className="mt-4 text-xs text-white/40">
           {isDesktop() ? "Version bureau : scores et bibliothèque enregistrés localement." : "Version navigateur : scores enregistrés dans ce navigateur."} Conseil : jouez au casque pour que le micro n'entende pas la musique.

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { resumeAudio } from "../audio/context";
+import { CLICK_COUNT, compensationFor, measureLatency } from "../audio/latency";
 import { MicInput, type MicDevice } from "../audio/mic";
 import { noteName } from "../audio/pitchMath";
 import { applyVoiceSettings, mic } from "../game/devices";
@@ -23,6 +24,45 @@ export function Calibration() {
   const [devices, setDevices] = useState<MicDevice[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [measuring, setMeasuring] = useState(false);
+  const [latTest, setLatTest] = useState<{ running: boolean; dots: (boolean | null)[]; msg: string | null; ok: boolean }>({
+    running: false,
+    dots: [],
+    msg: null,
+    ok: false,
+  });
+
+  const runLatencyTest = async () => {
+    const input = mic.output;
+    if (!input) return;
+    await resumeAudio();
+    setLatTest({ running: true, dots: Array(CLICK_COUNT).fill(null), msg: null, ok: false });
+    let heard = 0;
+    const res = await measureLatency(input, (i, detected) => {
+      if (detected) heard++;
+      setLatTest((s) => ({ ...s, dots: s.dots.map((d, k) => (k === i ? detected : d)) }));
+    });
+    if (!res) {
+      setLatTest((s) => ({
+        ...s,
+        running: false,
+        ok: false,
+        msg:
+          heard >= CLICK_COUNT / 2
+            ? "Mesures incohérentes (bruit, musique ou voix pendant le test). Refais-le au calme, en ne faisant du bruit que sur les clics."
+            : "Clics non captés. Monte le volume, rapproche le micro des haut-parleurs, ou (avec un casque) tape dans tes mains sur chaque clic, puis relance.",
+      }));
+      return;
+    }
+    const comp = compensationFor(res.roundTrip);
+    update({ latencyMs: comp });
+    const shaky = res.spread > 0.025;
+    setLatTest((s) => ({
+      ...s,
+      running: false,
+      ok: true,
+      msg: `Retard mesuré : ${Math.round(res.roundTrip * 1000)} ms (${res.count}/${CLICK_COUNT} clics${shaky ? ", mesures dispersées : relance si besoin" : ""}). Compensation réglée à ${comp > 0 ? "+" : ""}${comp} ms.`,
+    }));
+  };
 
   const start = async (deviceId?: string) => {
     setError(null);
@@ -124,6 +164,29 @@ export function Calibration() {
           <Button variant="ghost" className="!py-1.5 text-sm" disabled={!mic.active || measuring} onClick={() => void measureNoise()}>
             {measuring ? "Silence 2 s…" : "Mesurer le bruit"}
           </Button>
+        </div>
+
+        <div className="space-y-2 rounded-xl bg-black/30 px-4 py-3">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <div className="text-sm font-semibold">Synchronisation voix / musique</div>
+              <div className="text-xs text-white/50">
+                Avec des haut-parleurs, laisse le micro entendre les {CLICK_COUNT} clics. Avec un casque, tape dans tes mains (ou dis « ta ») pile sur chaque clic.
+              </div>
+            </div>
+            <Button variant="ghost" className="!py-1.5 shrink-0 text-sm" disabled={!mic.active || latTest.running} onClick={() => void runLatencyTest()}>
+              {latTest.running ? "Écoute…" : "Mesurer la latence"}
+            </Button>
+          </div>
+          {latTest.dots.length > 0 && (
+            <div className="flex gap-1.5">
+              {latTest.dots.map((d, i) => (
+                <span key={i} className={`h-2.5 w-2.5 rounded-full ${d === null ? "bg-white/15" : d ? "bg-emerald-400 shadow-[0_0_8px_#34d399]" : "bg-red-400/70"}`} />
+              ))}
+            </div>
+          )}
+          {latTest.msg && <p className={`text-xs ${latTest.ok ? "text-emerald-200" : "text-amber-200"}`}>{latTest.msg}</p>}
+          <Slider label="Compensation de latence" value={settings.latencyMs} min={-100} max={400} step={5} onChange={(v) => update({ latencyMs: v })} format={(v) => `${v > 0 ? "+" : ""}${v} ms`} />
         </div>
 
         <div className="flex items-center gap-4 rounded-xl bg-black/30 px-4 py-3">
