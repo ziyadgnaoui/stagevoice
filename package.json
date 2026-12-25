@@ -14,8 +14,9 @@
     "build": "npm run typecheck && vite build && npm run build:electron",
     "start": "electron .",
     "dist": "npm run build && electron-builder --publish never",
-    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p electron/tsconfig.json",
-    "test": "vitest run"
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p electron/tsconfig.json && tsc --noEmit -p e2e/tsconfig.json",
+    "test": "vitest run",
+    "test:e2e": "vite build && playwright test --trace off"
   },
   "build": {
     "appId": "app.stagevoice.desktop",
@@ -61,6 +62,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.12",
     "@types/react": "^19.3.4",

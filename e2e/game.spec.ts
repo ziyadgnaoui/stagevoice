@@ -1,0 +1,53 @@
+import { expect, test } from "@playwright/test";
+import { collectErrors, startSong, withSettings } from "./helpers";
+
+test("le menu s'affiche avec la scène 3D", async ({ page }) => {
+  const errors = collectErrors(page);
+  await withSettings(page, { inputMode: "debug", autoSing: true });
+  await page.goto("/");
+  await expect(page.getByRole("button", { name: "Jouer", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: /Studio/ })).toBeVisible();
+  await expect(page.locator("canvas").first()).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("une partie sans micro (chant auto) fait monter le score, pause comprise", async ({ page }) => {
+  const errors = collectErrors(page);
+  await withSettings(page, { inputMode: "debug", autoSing: true, autoErrorCents: 10 });
+  await page.goto("/");
+  await startSong(page, /Nova/, "Néon Cascade");
+  // Paroles et score visibles, le score augmente.
+  await expect(page.getByText("Les néons tombent en cascade").first()).toBeVisible({ timeout: 30_000 });
+  await expect
+    .poll(async () => Number((await page.locator(".font-mono.text-5xl").first().innerText()).replace(/\D/g, "")), { timeout: 30_000 })
+    .toBeGreaterThan(0);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Reprendre" })).toBeVisible();
+  await page.getByRole("button", { name: "Quitter la chanson" }).click();
+  await expect(page.getByRole("button", { name: /Chanter « / })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("partie complète au micro (simulé) : résultats, profil vocal, réécoute et téléchargement", async ({ page }) => {
+  test.setTimeout(180_000);
+  const errors = collectErrors(page);
+  await withSettings(page, { inputMode: "mic" });
+  await page.goto("/");
+  await startSong(page, /Velvet/, "Néon Cascade");
+  await expect(page.getByText(/Résultats · Velvet/)).toBeVisible({ timeout: 120_000 });
+  await expect(page.getByText("Profil vocal")).toBeVisible();
+  await expect(page.getByText(/Voix : /)).toBeVisible();
+  await expect(page.getByText("Ta prestation")).toBeVisible();
+
+  const replay = page.getByRole("button", { name: /Réécouter ma prestation/ });
+  await expect(replay).toBeVisible({ timeout: 15_000 });
+  await replay.click();
+  await expect(page.getByRole("button", { name: /Pause/ })).toBeVisible();
+
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Télécharger/ }).click()]);
+  expect(download.suggestedFilename()).toBe("StageVoice - Neon Cascade.webm");
+  const file = await download.path();
+  const { statSync } = await import("node:fs");
+  expect(statSync(file).size).toBeGreaterThan(50_000);
+  expect(errors).toEqual([]);
+});

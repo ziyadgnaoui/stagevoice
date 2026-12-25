@@ -1,0 +1,44 @@
+import { readFileSync } from "node:fs";
+import { expect, test } from "@playwright/test";
+import { renderVoice, toWav } from "./audio";
+import { collectErrors, withSettings } from "./helpers";
+
+test("Studio : audio -> partition -> export UltraStar -> partie", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = collectErrors(page);
+  await withSettings(page, { inputMode: "debug", autoSing: true });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Studio/ }).click();
+
+  // Gamme de Do majeur chantée (a cappella), une note par syllabe.
+  const scale = [60, 62, 64, 65, 67, 69, 71, 72];
+  const notes = scale.map((midi, i) => ({ midi, start: 1 + i * 0.75, dur: 0.6 }));
+  const wav = toWav(renderVoice(notes, 8, 44100), 44100);
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "Testeur - Gamme.wav", mimeType: "audio/wav", buffer: wav });
+  await page.getByLabel(/déjà une voix seule/).check();
+  await page.locator("textarea").fill("Do ré mi fa sol la si do");
+  await page.getByRole("button", { name: "Analyser le morceau" }).click();
+
+  // L'éditeur s'ouvre avec la partition détectée.
+  await expect(page.getByRole("button", { name: /Lecture/ })).toBeVisible({ timeout: 60_000 });
+  const count = Number((await page.getByText(/^\d+ notes$/).first().innerText()).split(" ")[0]);
+  expect(count).toBeGreaterThanOrEqual(7);
+  expect(count).toBeLessThanOrEqual(9);
+
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Exporter UltraStar" }).click()]);
+  expect(download.suggestedFilename()).toBe("Testeur - Gamme.txt");
+  const txt = readFileSync(await download.path(), "utf8");
+  expect(txt).toContain("#TITLE:Gamme");
+  expect(txt).toContain("#ARTIST:Testeur");
+  expect(txt).toMatch(/#BPM:\d+(\.\d+)?/);
+  const lines = txt.split("\n").filter((l) => /^[:*F] /.test(l));
+  expect(lines.length).toBe(count);
+  // Hauteurs : la gamme montante doit se retrouver dans l'ordre.
+  const pitches = lines.map((l) => Number(l.split(" ")[3]));
+  for (let i = 1; i < pitches.length; i++) expect(pitches[i]).toBeGreaterThanOrEqual(pitches[i - 1]);
+  expect(txt).toMatch(/^: \d+ \d+ 2  ré$/m);
+
+  await page.getByRole("button", { name: /Chanter maintenant/ }).click();
+  await expect(page.getByText(/Do ré mi/).first()).toBeVisible({ timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
