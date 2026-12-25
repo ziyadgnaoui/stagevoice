@@ -11,6 +11,7 @@ Jeu de karaoké 3D pour ordinateur : choisissez un artiste et une chanson, chant
 - ⏱️ **Test de latence automatique** : quelques clics suffisent pour caler parfaitement la voix sur la musique, même avec un casque Bluetooth.
 - 🏟️ **Le public chante avec vous** : quand la salle est chaude, la foule reprend le refrain (chœur synthétique qui suit la mélodie).
 - ⚔️ **Duel à deux** au même micro : une ligne de paroles chacun son tour, scores séparés, vainqueur couronné.
+- 🎯 **Défi du jour** : chaque jour une chanson et un objectif (précision, combo, notes parfaites ou respirations), à réussir pour faire grimper sa série de jours.
 - 🏆 **Progression et trophées** : chaque partie est comparée à la précédente (score et radar), et 16 trophées récompensent la justesse, le souffle, les combos… et la découverte du Studio.
 
 **Stack** : Electron · Vite · React 19 · TypeScript · Three.js (@react-three/fiber + drei) · Tailwind CSS v4 · Web Audio API (détection de hauteur YIN) · zustand.
@@ -49,6 +50,8 @@ Autres commandes :
 
 **⚔️ Duel à deux** : dans la sélection des chansons, cochez « Duel à deux » et entrez vos noms. Vous chantez une ligne de paroles chacun votre tour au même micro : le nom (et la couleur) de celui qui chante s'affiche au-dessus des paroles, les notes de chacun ont sa couleur et deux tableaux de score avancent en parallèle. L'écran de fin couronne le vainqueur (points, justesse, notes parfaites et ratées de chacun). Un duel ne compte ni pour les records ni pour la progression individuelle.
 
+**🎯 Défi du jour** : la carte en haut à droite du menu propose une chanson de démo et un objectif qui changent chaque jour (« Précision d'au moins 75 % », « Combo de 14 notes justes d'affilée », « 4 respirations propres entre les phrases »…). « Relever le défi » présélectionne la chanson. Réussi en solo, il fait avancer votre **série** de jours consécutifs (🔥) ; un jour sans défi réussi la remet à zéro. Le chant automatique et les duels ne comptent pas.
+
 ### Synchronisation voix / musique (latence)
 
 Entre le moment où la musique est jouée et celui où le jeu « entend » votre voix, il s'écoule quelques dizaines de millisecondes (carte son, casque Bluetooth, analyse). Le bouton **Mesurer la latence** de la calibration joue 8 clics :
@@ -74,7 +77,7 @@ Dans le menu principal, choisissez « Sans micro (debug) », ou ouvrez le pannea
 - **Tolérance de rythme et latence** : une voix jusqu'à 60 ms en avance ou 150 ms en retard compte pour la bonne note, et le retard du micro et de la sortie audio est compensé automatiquement. Si des notes chantées justes sont comptées ratées (casque Bluetooth…), augmentez « Compensation de latence » dans le menu ou dans la pause.
 - **Combo** : +1 par note Parfaite ou Juste, conservé sur Acceptable, remis à 0 sur Faux. Multiplicateur **x2** dès 8 notes, **x4** dès 16. Notes dorées : points doublés.
 - **Précision** (0–100 %) = points de base sans bonus → rang S (≥ 90), A (≥ 75), B (≥ 60), C (≥ 40), D.
-- **Silences** : se taire pendant une pause n'est jamais pénalisé. Une respiration propre (silencieuse) donne un petit bonus ; du bruit pendant une pause n'enlève rien.
+- **Silences** : se taire pendant une pause n'est jamais pénalisé. Une respiration propre (pause silencieuse après avoir chanté la phrase) donne un petit bonus ; du bruit pendant une pause n'enlève rien, et se taire toute la chanson ne rapporte aucune « respiration ».
 - **Jauge de hype** (0–100 %) : pilote le remplissage du public (10 % → 100 %), son agitation (sauts, bras levés, téléphones), l'intensité des projecteurs et l'aura.
 
 ## Studio : créer une partition depuis un MP3
@@ -186,7 +189,8 @@ src/audio/       context.ts, mic.ts (getUserMedia + noise gate + médiane), yin.
                  take.ts (enregistrement de la prestation), latency.ts (test de latence par clics),
                  choir.ts (le public reprend la mélodie)
 src/game/        session.ts (boucle 60 Hz), scoring.ts (score, combo, hype, respirations),
-                 performance.ts (profil vocal), progress.ts (historique, trophées), store.ts (écrans menu → artist → song → calibration →
+                 performance.ts (profil vocal), progress.ts (historique, trophées), daily.ts (défi du jour),
+                 coach.ts (coach vocal), duel.ts (duel à deux), store.ts (écrans menu → artist → song → calibration →
                  playing → results, studio), live.ts (état temps réel partagé), artists.ts, persist.ts, devices.ts
 src/transcribe/  moteur MP3 → partition : dsp.ts (FFT, médianes, Otsu), spectrum.ts (STFT, centre
                  stéréo, HPSS), melody.ts (saillance, Viterbi, voisement), tempo.ts, notes.ts
@@ -218,8 +222,8 @@ Choix techniques :
 
 ## Tests
 
-- **Unitaires** (`npm test`, Vitest, 92 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
-- **De bout en bout** (`npm run test:e2e`, Playwright) : le jeu compilé est piloté dans Chrome avec un **micro simulé** (fichier WAV) : menu, partie sans micro avec pause, partie complète au micro jusqu'aux résultats avec réécoute, téléchargement et carte de concert, duel à deux, Studio (audio → partition → export UltraStar vérifié note à note → partie), mode Rap, dictée vocale et calibration. Chrome ou Edge doit être installé (`PW_CHANNEL=msedge` pour Edge).
+- **Unitaires** (`npm test`, Vitest, 97 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
+- **De bout en bout** (`npm run test:e2e`, Playwright) : le jeu compilé est piloté dans Chrome avec un **micro simulé** (fichier WAV) : menu et défi du jour, partie sans micro avec pause, partie complète au micro jusqu'aux résultats avec réécoute, téléchargement et carte de concert, duel à deux, Studio (audio → partition → export UltraStar vérifié note à note → partie), mode Rap, dictée vocale et calibration. Chrome ou Edge doit être installé (`PW_CHANNEL=msedge` pour Edge).
 - **CI GitHub Actions** : typecheck, tests unitaires, builds, audit des dépendances et tests de bout en bout à chaque pull request.
 
 ## Chansons de démo (paroles et mélodies originales)

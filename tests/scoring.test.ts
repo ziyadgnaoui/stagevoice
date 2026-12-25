@@ -20,7 +20,9 @@ function run(engine: ScoreEngine, voiceAt: (t: number, target: number | null) =>
 describe("ScoreEngine", () => {
   const song = DEMO_SONGS[0];
   it("score parfait : précision ~100 %, combo max, hype au maximum", () => {
-    const s = run(new ScoreEngine(song), (_t, target) => (target === null ? silent : sing(target - 12)));
+    const engine = new ScoreEngine(song);
+    const s = run(engine, (_t, target) => (target === null ? silent : sing(target - 12)));
+    expect(engine.breaths).toBeGreaterThanOrEqual(8);
     expect(s.accuracy).toBeGreaterThan(99);
     expect(s.counts.miss).toBe(0);
     expect(s.maxCombo).toBe(song.notes.filter((n) => n.midi >= 0).length);
@@ -28,8 +30,12 @@ describe("ScoreEngine", () => {
     expect(s.score).toBeGreaterThan(s.baseScore * 3);
   });
   it("silence total : 0 point mais pas de pénalité pendant les pauses", () => {
-    const s = run(new ScoreEngine(song), () => silent);
+    const engine = new ScoreEngine(song);
+    const s = run(engine, () => silent);
     expect(s.baseScore).toBe(0);
+    // Se taire ne compte pas comme « respirer entre les phrases » (ni bonus ni défi du jour).
+    expect(engine.breaths).toBe(0);
+    expect(s.score).toBe(0);
     expect(s.counts.miss).toBe(song.notes.filter((n) => n.midi >= 0).length);
     expect(s.combo).toBe(0);
   });

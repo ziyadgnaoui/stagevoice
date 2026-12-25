@@ -65,6 +65,11 @@ export function Results() {
                 <div className="mt-1 text-white/60">Record : {store.bestScores[r.songId]?.score.toLocaleString("fr-FR")}</div>
               )}
               {r.previousAttempt && <ProgressLine previous={r.previousAttempt.score} now={r.score} />}
+              {r.dailyStreak !== undefined && (
+                <div className="mt-2 inline-flex items-center gap-2 rounded-full bg-amber-400/15 px-3 py-1 text-sm font-bold text-amber-200">
+                  🎯 Défi du jour réussi ! Série : {r.dailyStreak} jour{r.dailyStreak > 1 ? "s" : ""} 🔥
+                </div>
+              )}
             </div>
             <div className="grid grid-cols-3 gap-2">
               {stat("Précision", `${r.accuracy.toFixed(1)} %`)}

@@ -4,6 +4,7 @@ import type { Song } from "../data/types";
 import type { ArtistId } from "./artists";
 import { loadLibrary, loadScores, saveLibrary, saveScores, deleteAudio, type BestScores } from "./persist";
 import { loadHistory, pushAttempt, useTrophies, type Attempt } from "./progress";
+import { useDaily } from "./daily";
 import type { DuelResult } from "./duel";
 import type { VocalProfile } from "./performance";
 import type { ScoreSnapshot } from "./scoring";
@@ -49,6 +50,8 @@ export interface GameResult extends ScoreSnapshot {
   newTrophies?: string[];
   /** Partie en duel : résultats de chaque joueur. */
   duel?: DuelResult;
+  /** Défi du jour réussi par cette partie : série de jours en cours. */
+  dailyStreak?: number;
 }
 
 const DEFAULT_SETTINGS: Settings = {
@@ -100,7 +103,7 @@ interface GameStore {
   init(): Promise<void>;
   addSong(song: Song): Promise<void>;
   removeSong(id: string): Promise<void>;
-  recordResult(r: Omit<GameResult, "isBest" | "previousBest" | "previousAttempt" | "newTrophies">): Promise<void>;
+  recordResult(r: Omit<GameResult, "isBest" | "previousBest" | "previousAttempt" | "newTrophies" | "dailyStreak">): Promise<void>;
   startRun(): void;
 }
 
@@ -171,7 +174,16 @@ export const useGame = create<GameStore>((set, get) => ({
           duel: !!r.duel,
           history: loadHistory(),
         });
-    const result: GameResult = { ...r, isBest, previousBest: prev?.score ?? null, previousAttempt, newTrophies };
+    // Défi du jour : en solo, avec une vraie voix.
+    const dailyStreak = auto || r.duel ? null : useDaily.getState().check({ songId: r.songId, snapshot: r, breaths: r.breaths });
+    const result: GameResult = {
+      ...r,
+      isBest,
+      previousBest: prev?.score ?? null,
+      previousAttempt,
+      newTrophies,
+      ...(dailyStreak !== null ? { dailyStreak } : {}),
+    };
     if (isBest) {
       const bestScores = {
         ...get().bestScores,

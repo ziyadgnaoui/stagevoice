@@ -13,6 +13,7 @@
 - **Dictée vocale** dans le Studio : chanter par-dessus le morceau pour écrire les notes d'un passage.
 - **Coach vocal en direct** : de courts conseils pendant la chanson (plus haut ou plus bas d'après la justesse moyenne des dernières secondes, respirer avant une longue phrase, tenir une note longue, chanter quand la voix manque, encouragement après une série parfaite), au plus un toutes les 5 secondes. Désactivable dans les réglages.
 - **Duel à deux** au même micro : les joueurs chantent une ligne chacun leur tour (nom et couleur au-dessus des paroles, notes colorées par joueur, deux tableaux de score), puis l'écran de fin et la carte de concert désignent le vainqueur. Un duel ne compte ni pour les records ni pour la progression.
+- **Défi du jour** : une chanson de démo et un objectif tirés du calendrier (précision, combo, notes parfaites ou respirations, ajustés à la difficulté), une carte dans le menu pour le relever, une annonce dans les résultats et une série de jours consécutifs.
 - **Le public chante avec vous** : chœur de foule synthétique sur les refrains quand la hype est haute.
 - **Progression et trophées** : comparaison avec la partie précédente (score, radar en pointillés, écart par axe), 16 trophées avec annonce à l'écran et vitrine dans le menu.
 - Carte « Nouveau » dans le menu, réglages repliables, interface adaptée aux écrans 1280×720.
@@ -24,10 +25,11 @@
 - Compensation de latence jusqu'à +400 ms (casques Bluetooth).
 - Le décalage `#GAP` des fichiers UltraStar cale aussi les animations sur le tempo.
 - Noms de fichiers exportés sûrs sur tous les systèmes.
+- Une pause ne compte comme respiration (bonus, profil vocal, trophée « Maîtrise du souffle ») qu'après une phrase réellement chantée : se taire toute la chanson ne rapporte plus rien.
 
 ### Qualité
 
-- 92 tests unitaires (dont la précision de la transcription sur des chansons de synthèse) et 8 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
+- 97 tests unitaires (dont la précision de la transcription sur des chansons de synthèse) et 8 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
 
 ## 0.1.0 (19 décembre 2026)
 

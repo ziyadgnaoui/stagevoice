@@ -8,9 +8,14 @@ test("le menu s'affiche avec la scène 3D", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Jouer", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: /Studio/ })).toBeVisible();
   await expect(page.locator("canvas").first()).toBeVisible();
+  await expect(page.getByText(/Défi du jour/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Relever le défi" })).toBeVisible();
   await page.getByRole("button", { name: /Trophées 0\/16/ }).click();
   await expect(page.getByText("0 / 16 débloqués")).toBeVisible();
   await page.getByRole("button", { name: "Fermer" }).click();
+  // Le défi du jour mène directement au choix de l'artiste, chanson du jour présélectionnée.
+  await page.getByRole("button", { name: "Relever le défi" }).click();
+  await expect(page.getByText("Choisissez votre artiste")).toBeVisible();
   expect(errors).toEqual([]);
 });
 

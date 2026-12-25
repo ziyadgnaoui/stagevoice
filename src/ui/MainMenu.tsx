@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { challengeFor, currentStreak, dayKey, useDaily } from "../game/daily";
 import { TROPHIES, useTrophies } from "../game/progress";
 import { useGame } from "../game/store";
 import { isDesktop } from "../game/persist";
@@ -35,7 +36,7 @@ function WhatsNew({ onStudio, onCalibrate }: { onStudio: () => void; onCalibrate
     { icon: "🔥", title: "Nouvelle scène", text: "Piste de notes, flammes, lasers, confettis et instruments sur scène." },
   ];
   return (
-    <div className="pointer-events-auto absolute bottom-8 right-8 hidden w-[23rem] rounded-2xl lg:block border border-white/10 bg-black/45 p-4 shadow-[0_0_40px_rgba(236,72,153,0.18)] backdrop-blur-md">
+    <div className="pointer-events-auto min-h-0 overflow-y-auto rounded-2xl border border-white/10 bg-black/45 p-4 shadow-[0_0_40px_rgba(236,72,153,0.18)] backdrop-blur-md">
       <div className="mb-2 flex items-center justify-between">
         <div className="text-xs font-bold uppercase tracking-[0.3em] text-fuchsia-300">Nouveau · v{NEWS_VERSION}</div>
         <button className="rounded-md px-2 text-white/40 hover:bg-white/10 hover:text-white" onClick={hide} aria-label="Masquer les nouveautés">
@@ -60,6 +61,41 @@ function WhatsNew({ onStudio, onCalibrate }: { onStudio: () => void; onCalibrate
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+/** Défi du jour : même chanson et même objectif pour tout le monde, série de jours réussis. */
+function DailyCard() {
+  const daily = useDaily((s) => s.state);
+  const setSong = useGame((s) => s.setSong);
+  const go = useGame((s) => s.go);
+  const today = dayKey();
+  const ch = challengeFor(today);
+  const done = daily.lastDone === today;
+  const streak = currentStreak(daily, today);
+  return (
+    <div className="glass pointer-events-auto shrink-0 rounded-2xl p-4">
+      <div className="flex items-center justify-between">
+        <div className="text-xs font-bold uppercase tracking-[0.3em] text-amber-300">🎯 Défi du jour</div>
+        <div className="text-xs font-semibold text-white/60">{streak > 0 ? `🔥 Série : ${streak} j` : "Série : 0"}</div>
+      </div>
+      <div className="mt-2 text-sm">
+        <b>{ch.songTitle}</b> · {ch.text}
+      </div>
+      {done ? (
+        <div className="mt-2 text-sm font-semibold text-emerald-300">✓ Réussi aujourd'hui, reviens demain !</div>
+      ) : (
+        <button
+          className="mt-3 rounded-full border border-amber-300/40 px-3 py-1 text-xs font-semibold text-amber-200 hover:bg-amber-300/10"
+          onClick={() => {
+            setSong(ch.songId);
+            go("artist");
+          }}
+        >
+          Relever le défi
+        </button>
+      )}
     </div>
   );
 }
@@ -160,7 +196,11 @@ export function MainMenu() {
           {isDesktop() ? "Version bureau : scores et bibliothèque enregistrés localement." : "Version navigateur : scores enregistrés dans ce navigateur."} Conseil : jouez au casque pour que le micro n'entende pas la musique.
         </p>
       </div>
-      <WhatsNew onStudio={() => go("studio")} onCalibrate={() => openCalibration("menu")} />
+      {/* Colonne de droite : défi du jour en haut, nouveautés en bas (qui défilent si l'écran est bas). */}
+      <div className="pointer-events-none absolute bottom-8 right-8 top-6 hidden w-[23rem] flex-col justify-between gap-3 lg:flex">
+        <DailyCard />
+        <WhatsNew onStudio={() => go("studio")} onCalibrate={() => openCalibration("menu")} />
+      </div>
       {trophiesOpen && <TrophyCase onClose={() => setTrophiesOpen(false)} />}
     </div>
   );
