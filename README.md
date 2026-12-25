@@ -1,6 +1,13 @@
 # StageVoice 🎤
 
-Jeu de karaoké 3D pour ordinateur : choisissez un artiste et une chanson, chantez dans votre micro en suivant les paroles et la barre de justesse. Votre performance pilote en temps réel les lumières, l'aura du personnage et la taille du public.
+Jeu de karaoké 3D pour ordinateur : choisissez un artiste et une chanson, chantez dans votre micro en suivant les paroles, la piste de notes et la barre de justesse. Votre performance pilote en temps réel les lumières, l'aura du personnage, les flammes, les lasers et la taille du public.
+
+**Ce qui le rend unique :**
+
+- 🎼 **Studio de création** : donnez-lui un MP3, il écrit la partition jouable (notes, tempo, tonalité, paroles calées sur la voix), que vous pouvez corriger dans un éditeur piano-roll puis exporter en UltraStar. Tout est calculé sur votre ordinateur.
+- 🧬 **Profil vocal** à la fin de chaque chanson : radar de six qualités, tessiture, type de voix estimé et conseils personnalisés.
+- 🎧 **Réécoute** : votre prestation (musique + voix avec un léger effet studio) est enregistrée pendant la partie ; réécoutez-la en suivant la courbe de votre voix, ou téléchargez-la.
+- ⏱️ **Test de latence automatique** : quelques clics suffisent pour caler parfaitement la voix sur la musique, même avec un casque Bluetooth.
 
 **Stack** : Electron · Vite · React 19 · TypeScript · Three.js (@react-three/fiber + drei) · Tailwind CSS v4 · Web Audio API (détection de hauteur YIN) · zustand.
 
@@ -21,7 +28,8 @@ Autres commandes :
 | --- | --- |
 | `npm run web` | Version navigateur seule sur http://localhost:5173 (Chrome/Edge conseillés) |
 | `npm run typecheck` | Vérification des types (`tsc --noEmit`, renderer + Electron) |
-| `npm test` | Tests unitaires (comparateur modulo 12, YIN, scoring, parsers, chansons) |
+| `npm test` | Tests unitaires (comparateur modulo 12, YIN, scoring, parsers, transcription, profil vocal, latence) |
+| `npm run test:e2e` | Tests de bout en bout : le jeu piloté dans Chrome avec un micro simulé (voir [Tests](#tests)) |
 | `npm run build` | Typecheck + build Vite (`dist/`) + compilation Electron (`dist-electron/`) |
 | `npm start` | Lance l'app Electron sur le build de production |
 | `npm run dist` | Construit l'exécutable dans `release/` (Windows `.exe` NSIS, macOS `.dmg`, Linux `.AppImage`, selon l'OS courant) |
@@ -31,8 +39,18 @@ Autres commandes :
 ## Comment jouer
 
 1. **Jouer** → choisir un des 5 artistes (← → puis Entrée).
-2. Choisir une chanson (↑ ↓). La première fois en mode micro, la **calibration** s'ouvre : périphérique, gain, seuil de bruit (bouton « Mesurer le bruit » : restez silencieux 2 s).
-3. Chantez ! **Échap** = pause, **F2** = panneau du mode sans micro.
+2. Choisir une chanson (↑ ↓). La première fois en mode micro, la **calibration** s'ouvre : périphérique, gain, seuil de bruit (bouton « Mesurer le bruit » : restez silencieux 2 s) et **synchronisation** (bouton « Mesurer la latence », voir plus bas).
+3. Chantez ! La **piste de notes** en haut de l'écran montre les notes à venir, votre voix y laisse une trace colorée selon la justesse. **Échap** = pause, **F2** = panneau du mode sans micro.
+4. À la fin : score, rang, **profil vocal**, courbe de toute la chanson et **réécoute** de votre prestation.
+
+### Synchronisation voix / musique (latence)
+
+Entre le moment où la musique est jouée et celui où le jeu « entend » votre voix, il s'écoule quelques dizaines de millisecondes (carte son, casque Bluetooth, analyse). Le bouton **Mesurer la latence** de la calibration joue 8 clics :
+
+- **avec des haut-parleurs**, laissez simplement le micro les entendre ;
+- **avec un casque**, tapez dans vos mains (ou dites « ta ») pile sur chaque clic.
+
+Le jeu mesure le retard de chaque clic, écarte les mesures aberrantes et règle la compensation tout seul (curseur toujours ajustable dans la calibration, le menu et la pause).
 
 ### Mode sans micro (debug)
 
@@ -53,12 +71,61 @@ Dans le menu principal, choisissez « Sans micro (debug) », ou ouvrez le pannea
 - **Silences** : se taire pendant une pause n'est jamais pénalisé. Une respiration propre (silencieuse) donne un petit bonus ; du bruit pendant une pause n'enlève rien.
 - **Jauge de hype** (0–100 %) : pilote le remplissage du public (10 % → 100 %), son agitation (sauts, bras levés, téléphones), l'intensité des projecteurs et l'aura.
 
+## Studio : créer une partition depuis un MP3
+
+Menu principal → **✦ Studio** (ou « ✦ Créer depuis un MP3 » dans la sélection des chansons).
+
+1. **Choisissez le morceau** (MP3, WAV, OGG, M4A, FLAC, jusqu'à 12 min). Titre et artiste sont devinés depuis un nom de fichier « Artiste - Titre ».
+2. **Facultatif mais recommandé** : ajoutez la **piste voix isolée** (obtenue avec un séparateur de voix, par exemple le logiciel libre Ultimate Vocal Remover) ou cochez « déjà une voix seule » pour un enregistrement a cappella. La partition est alors nettement plus fiable.
+3. **Collez les paroles** (une ligne par phrase) : elles sont découpées en syllabes et posées automatiquement sur les notes. Sans paroles, les notes reçoivent « ♪ ».
+4. **Analyser le morceau** : quelques secondes plus tard, l'éditeur s'ouvre.
+
+L'analyse se fait entièrement dans l'application (dans un *Web Worker*, sans bloquer l'interface) ; aucun fichier n'est envoyé sur Internet.
+
+**L'éditeur** affiche la courbe de la voix détectée sous les notes ; les notes peu sûres sont entourées d'orange. Écoutez avec la musique et/ou la voix guide (vitesse 50/75/100 %), puis corrigez :
+
+| Action | Geste |
+| --- | --- |
+| Sélectionner / ajouter à la sélection | Clic / Maj+clic |
+| Déplacer (temps et hauteur), allonger | Glisser la note / ses bords |
+| Nouvelle note | Double-clic |
+| Demi-ton / octave | ↑ ↓ / Maj+↑ ↓ |
+| Décaler dans le temps | ← → (Maj : un pas de grille) |
+| Couper, fusionner, effacer | S, M, Suppr |
+| Note en or, note libre, nouvelle ligne | G, F, L |
+| Lecture, note suivante, modifier la syllabe | Espace, Tab, Entrée |
+| Annuler / rétablir | Ctrl+Z / Ctrl+Y |
+| Défiler, zoomer, monter/descendre | Molette, Ctrl+molette, Alt+molette |
+
+- **Mode tap** : la lecture tourne, maintenez **Espace** pendant chaque syllabe chantée ; le studio crée la note et prend la hauteur détectée. Idéal quand l'analyse a raté un passage (rap rapide, chœurs).
+- **Paroles…** : recolle d'autres paroles sur les notes existantes.
+- **Exporter** en UltraStar `.txt` (compatible UltraStar Deluxe, Vocaluxe, Performous) ou en JSON StageVoice, **Enregistrer** dans la bibliothèque, ou **Chanter maintenant ★**. Une chanson créée au studio peut être rouverte plus tard (lien « Studio » dans la sélection).
+
+**Fiabilité mesurée** (tests automatiques sur des chansons de synthèse avec voix « chantée », formants, vibrato et consonnes) :
+
+| Situation | Notes retrouvées (F-mesure) | Erreur moyenne d'attaque |
+| --- | --- | --- |
+| Voix seule | 0,96 à 1,00 | ~16 ms |
+| Voix mixée avec batterie, basse et nappes | 0,86 à 0,89 | ~25 ms |
+| Tempo | exact à moins de 1,5 % | |
+
+Limites : sur un morceau du commerce mixé, les chœurs, le rap très rapide ou une instrumentation très chargée produisent des erreurs (notes en trop, sauts d'octave ou de quinte). La piste voix isolée et quelques minutes d'édition donnent une partition fiable.
+
+**Comment ça marche** : spectrogramme (FFT 2048 points, 22 050 Hz), extraction du centre stéréo (là où se trouve la voix), séparation harmonique/percussive (filtres médians), saillance par sommation d'harmoniques, suivi de mélodie par programmation dynamique (Viterbi), détection voix/silence (énergie, dominance, formants 1–4 kHz, seuil d'Otsu), segmentation en notes, correction d'octave, estimation de l'accord et de la tonalité (profils de Krumhansl), tempo par autocorrélation des attaques + suivi de battue, quantification légère, syllabation française et alignement paroles/notes par programmation dynamique.
+
+## Après la chanson : profil vocal et réécoute
+
+- **Profil vocal** : *Justesse* (part du temps à moins de 50 cents de la note), *Stabilité* (dérive sur les notes tenues), *Rythme* (attaques à ±100 ms), *Souffle* (respirations dans les silences), *Endurance* (fin de chanson comparée au début), *Expressivité* (vibrato détecté). S'y ajoutent la tessiture chantée, un type de voix estimé (basse → soprano), le biais de justesse moyen, l'avance ou le retard des attaques et jusqu'à trois conseils concrets.
+- **Ta prestation** : toute la chanson d'un coup d'œil, notes visées en gris et voix chantée colorée par verdict.
+- **Réécoute** (en mode micro) : « ▶ Réécouter ma prestation » rejoue la musique avec votre voix, une tête de lecture parcourt la courbe et un clic sur la courbe saute au passage. « ⬇ Télécharger » enregistre le fichier (`.webm`). L'enregistrement reste en mémoire et disparaît à la partie suivante : rien n'est conservé ni envoyé sans votre action.
+
 ## Importer vos chansons
 
 Sélection de la chanson → **Importer…** :
 
 - **Partition** : JSON StageVoice (bouton « Télécharger un modèle JSON ») ou **UltraStar `.txt`** (`#TITLE`, `#ARTIST`, `#BPM`, `#GAP`, `#MP3`, `#RELATIVE`, notes `:` `*` `F` `R` `G`, sauts de ligne `-`).
-- **Audio** facultatif : `.mp3`, `.wav`, `.ogg`. Sans audio, la voix guide joue la mélodie.
+- **Audio** facultatif : `.mp3`, `.wav`, `.ogg`, `.m4a`, `.flac`… Sans audio, la voix guide joue la mélodie.
+- Pas de partition ? Utilisez le **Studio** ci-dessus.
 
 Format JSON :
 
@@ -89,16 +156,26 @@ Dans l'app de bureau, les chansons importées, leur audio et les meilleurs score
 electron/        main.ts (fenêtre, permission micro, IPC fichiers JSON/audio), preload.ts
 src/audio/       context.ts, mic.ts (getUserMedia + noise gate + médiane), yin.ts (YIN),
                  pitchMath.ts (MIDI, cents modulo 12, paliers), debugVoice.ts (clavier / auto),
-                 synth.ts (synthé de démo : pad, basse, batterie, voix guide), player.ts (horloge audio, foule)
+                 synth.ts (synthé de démo : pad, basse, batterie, voix guide), player.ts (horloge audio, foule),
+                 take.ts (enregistrement de la prestation), latency.ts (test de latence par clics)
 src/game/        session.ts (boucle 60 Hz), scoring.ts (score, combo, hype, respirations),
-                 store.ts (écrans menu → artist → song → calibration → playing → results),
-                 live.ts (état temps réel partagé), artists.ts, persist.ts, devices.ts
+                 performance.ts (profil vocal), store.ts (écrans menu → artist → song → calibration →
+                 playing → results, studio), live.ts (état temps réel partagé), artists.ts, persist.ts, devices.ts
+src/transcribe/  moteur MP3 → partition : dsp.ts (FFT, médianes, Otsu), spectrum.ts (STFT, centre
+                 stéréo, HPSS), melody.ts (saillance, Viterbi, voisement), tempo.ts, notes.ts
+                 (segmentation, tonalité, quantification), syllables.ts, align.ts (paroles),
+                 ultrastar.ts (export), pipeline.ts, worker.ts + client.ts (Web Worker)
+src/studio/      store.ts (état de l'éditeur, annuler/rétablir), preview.ts (lecture + voix guide)
 src/scene/       GameCanvas, Stage (mur LED shader), StageLights (faisceaux volumétriques),
-                 Artist (5 personnages procéduraux animés), Crowd (InstancedMesh), Aura, CameraRig
+                 Artist (5 personnages procéduraux animés), Crowd (InstancedMesh), Aura, CameraRig,
+                 StageProps (batterie, amplis, clavier, machines à flammes modélisés en code),
+                 Pyro (flammes, confettis), Lasers, Effects (bloom)
 src/data/        types.ts (schéma), songs.ts (3 chansons de démo), parsers.ts (JSON + UltraStar), lyrics.ts
 src/ui/          MainMenu, ArtistSelect, SongSelect (+ import), Calibration, PlayScreen (HUD),
-                 PitchBar (barre verticale de justesse), Lyrics (karaoké), Results
-tests/           tests Vitest
+                 NoteHighway (piste de notes), PitchBar (barre de justesse), Lyrics (karaoké),
+                 Results (profil vocal, courbe, réécoute), studio/ (Studio, PianoRoll)
+tests/           tests unitaires Vitest (dont précision de la transcription sur chansons de synthèse)
+e2e/             tests de bout en bout Playwright
 ```
 
 Choix techniques :
@@ -106,7 +183,15 @@ Choix techniques :
 - **Horloge = AudioContext** : la position dans la chanson vient de `audioContext.currentTime`, la seule horloge alignée sur le son. La pause suspend le contexte audio.
 - **Détection de hauteur** : YIN sur une fenêtre de 2048 échantillons, lue à chaque image (~60 Hz) depuis un `AnalyserNode`. Les traitements du navigateur (annulation d'écho, réduction de bruit, gain auto) sont désactivés car ils déforment la hauteur. Un filtre médian tolérant aux octaves supprime les sauts isolés.
 - **État temps réel hors React** : `live.ts` est un objet mutable lu par la scène (`useFrame`) et le HUD, pour ne pas re-rendre l'arbre React à 60 Hz.
-- **Zéro fichier externe** : personnages, textures, musiques et sons de foule sont générés par le code.
+- **Zéro fichier externe** : personnages, instruments, textures, musiques et sons de foule sont générés par le code.
+- **Transcription dans un Web Worker** : l'analyse d'un morceau (plusieurs millions d'échantillons) tourne hors du fil principal ; le worker est intégré au bundle (compatible `file://` et CSP stricte).
+- **Post-traitement** : bloom (UnrealBloomPass) dont l'intensité suit la hype, avec un garde-fou contre les pixels NaN/Inf qui noirciraient l'écran. Réglage « Effets lumineux » dans le menu pour les petites machines.
+
+## Tests
+
+- **Unitaires** (`npm test`, Vitest, 64 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
+- **De bout en bout** (`npm run test:e2e`, Playwright) : le jeu compilé est piloté dans Chrome avec un **micro simulé** (fichier WAV) : menu, partie sans micro avec pause, partie complète au micro jusqu'aux résultats avec réécoute et téléchargement, Studio (audio → partition → export UltraStar vérifié note à note → partie) et calibration. Chrome ou Edge doit être installé (`PW_CHANNEL=msedge` pour Edge).
+- **CI GitHub Actions** : typecheck, tests unitaires, builds, audit des dépendances et tests de bout en bout à chaque pull request.
 
 ## Chansons de démo (paroles et mélodies originales)
 

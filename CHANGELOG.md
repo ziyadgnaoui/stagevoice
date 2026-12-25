@@ -1,0 +1,26 @@
+# Journal des versions
+
+## 0.2.0 (25 décembre 2026)
+
+### Nouveautés
+
+- **Studio de création** : un MP3 (ou WAV, OGG, M4A, FLAC) devient une partition jouable. Analyse locale dans un Web Worker (mélodie, voisement, notes, tempo, tonalité, accord), paroles découpées en syllabes et calées sur les notes, éditeur piano-roll complet (déplacer, couper, fusionner, notes en or/libres, annuler/rétablir, voix guide, vitesse réduite, mode tap), export UltraStar `.txt` et JSON, « Chanter maintenant ».
+- **Profil vocal** en fin de partie : radar (justesse, stabilité, rythme, souffle, endurance, expressivité), tessiture, type de voix estimé, biais de justesse, décalage des attaques, conseils personnalisés, courbe de toute la chanson.
+- **Réécoute de la prestation** : musique + voix enregistrées pendant la partie (latence compensée, effet studio), tête de lecture sur la courbe, saut à un passage d'un clic, téléchargement.
+- **Test de latence automatique** dans la calibration (clics joués et réécoutés par le micro, ou tapés dans les mains au casque).
+- **Nouvelle scène** : piste de notes défilante avec trace de la voix, bloom réglable, batterie, amplis, clavier et machines à flammes modélisés en code, flammes, confettis et lasers sur les refrains et les combos.
+
+### Améliorations
+
+- Formats audio acceptés à l'import : mp3, wav, ogg, m4a, aac, flac, webm, opus.
+- Compensation de latence jusqu'à +400 ms (casques Bluetooth).
+- Le décalage `#GAP` des fichiers UltraStar cale aussi les animations sur le tempo.
+- Noms de fichiers exportés sûrs sur tous les systèmes.
+
+### Qualité
+
+- 64 tests unitaires (dont la précision de la transcription sur des chansons de synthèse) et 5 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
+
+## 0.1.0 (19 décembre 2026)
+
+Première version : 5 artistes procéduraux, 3 chansons de démo originales, détection de hauteur YIN, score modulo 12, public instancié, aura, import JSON/UltraStar, mode sans micro, application Electron.
