@@ -4,7 +4,7 @@ Jeu de karaoké 3D pour ordinateur : choisissez un artiste et une chanson, chant
 
 **Ce qui le rend unique :**
 
-- 🎼 **Studio de création** : donnez-lui un MP3, il écrit la partition jouable (notes, tempo, tonalité, paroles calées sur la voix), que vous pouvez corriger dans un éditeur piano-roll puis exporter en UltraStar. Tout est calculé sur votre ordinateur.
+- 🎼 **Studio de création** : donnez-lui un MP3, il écrit la partition jouable (notes, tempo, tonalité, paroles calées sur la voix), que vous pouvez corriger dans un éditeur piano-roll puis exporter en UltraStar. Un **mode Rap** juge le *flow* (le placement des syllabes) plutôt que la hauteur. Tout est calculé sur votre ordinateur.
 - 🧬 **Profil vocal** à la fin de chaque chanson : radar de six qualités, tessiture, type de voix estimé et conseils personnalisés.
 - 🎧 **Réécoute** : votre prestation (musique + voix avec un léger effet studio) est enregistrée pendant la partie ; réécoutez-la en suivant la courbe de votre voix, ou téléchargez-la.
 - 📸 **Carte de concert** : une image à partager avec une photo de votre scène 3D, votre score, votre rang et votre profil vocal.
@@ -81,7 +81,8 @@ Menu principal → **✦ Studio** (ou « ✦ Créer depuis un MP3 » dans la sé
 1. **Choisissez le morceau** (MP3, WAV, OGG, M4A, FLAC, jusqu'à 12 min). Titre et artiste sont devinés depuis un nom de fichier « Artiste - Titre ».
 2. **Facultatif mais recommandé** : ajoutez la **piste voix isolée** (obtenue avec un séparateur de voix, par exemple le logiciel libre Ultimate Vocal Remover) ou cochez « déjà une voix seule » pour un enregistrement a cappella. La partition est alors nettement plus fiable.
 3. **Collez les paroles** (une ligne par phrase) : elles sont découpées en syllabes et posées automatiquement sur les notes. Sans paroles, les notes reçoivent « ♪ ».
-4. **Analyser le morceau** : quelques secondes plus tard, l'éditeur s'ouvre.
+4. **Choisissez le style** : **🎤 Chant** (notes jugées sur la justesse et le rythme) ou **🎙️ Rap** (voir ci-dessous).
+5. **Analyser le morceau** : quelques secondes plus tard, l'éditeur s'ouvre.
 
 L'analyse se fait entièrement dans l'application (dans un *Web Worker*, sans bloquer l'interface) ; aucun fichier n'est envoyé sur Internet.
 
@@ -113,6 +114,13 @@ L'analyse se fait entièrement dans l'application (dans un *Web Worker*, sans bl
 | Voix seule | 0,96 à 1,00 | ~16 ms |
 | Voix mixée avec batterie, basse et nappes | 0,86 à 0,89 | ~25 ms |
 | Tempo | exact à moins de 1,5 % | |
+
+**🎙️ Mode Rap** : dans le rap, la hauteur glisse sans cesse et compte peu ; ce qui compte, c'est le placement des syllabes (le *flow*). En mode Rap, le studio découpe la voix en syllabes d'après son énergie (creux entre les voyelles, silences des consonnes) au lieu de chercher des paliers de hauteur, et chaque syllabe devient une note *libre* : en jeu, elle est réussie si vous rappez au bon moment, quelle que soit la hauteur (« FLOW » sur la jauge de justesse, notes cyan en pointillés sur la piste). Sur un rappeur de synthèse (syllabes enchaînées, intonation parlée, consonnes) :
+
+| Rappeur de synthèse | Syllabes bien placées (F-mesure) | Mode Chant sur le même morceau |
+| --- | --- | --- |
+| Voix seule | 0,99 à 1,00 | 0,72 à 0,85 |
+| Voix mixée avec batterie, basse et nappes | 0,90 à 0,98 | 0,72 à 0,86 |
 
 Limites : sur un morceau du commerce mixé, les chœurs, le rap très rapide ou une instrumentation très chargée produisent des erreurs (notes en trop, sauts d'octave ou de quinte). La piste voix isolée, la dictée vocale et quelques minutes d'édition donnent une partition fiable.
 
@@ -207,8 +215,8 @@ Choix techniques :
 
 ## Tests
 
-- **Unitaires** (`npm test`, Vitest, 77 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
-- **De bout en bout** (`npm run test:e2e`, Playwright) : le jeu compilé est piloté dans Chrome avec un **micro simulé** (fichier WAV) : menu, partie sans micro avec pause, partie complète au micro jusqu'aux résultats avec réécoute et téléchargement, Studio (audio → partition → export UltraStar vérifié note à note → partie), dictée vocale et calibration. Chrome ou Edge doit être installé (`PW_CHANNEL=msedge` pour Edge).
+- **Unitaires** (`npm test`, Vitest, 82 tests) : comparateur modulo 12, YIN, scoring, parsers, profil vocal, test de latence et surtout la **précision de la transcription** : des chansons de synthèse (voix avec formants, vibrato et consonnes, mixée ou non avec batterie, basse et nappes) sont transcrites puis comparées note à note à la partition d'origine.
+- **De bout en bout** (`npm run test:e2e`, Playwright) : le jeu compilé est piloté dans Chrome avec un **micro simulé** (fichier WAV) : menu, partie sans micro avec pause, partie complète au micro jusqu'aux résultats avec réécoute, téléchargement et carte de concert, Studio (audio → partition → export UltraStar vérifié note à note → partie), mode Rap, dictée vocale et calibration. Chrome ou Edge doit être installé (`PW_CHANNEL=msedge` pour Edge).
 - **CI GitHub Actions** : typecheck, tests unitaires, builds, audit des dépendances et tests de bout en bout à chaque pull request.
 
 ## Chansons de démo (paroles et mélodies originales)

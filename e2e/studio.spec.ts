@@ -43,6 +43,32 @@ test("Studio : audio -> partition -> export UltraStar -> partie", async ({ page 
   expect(errors).toEqual([]);
 });
 
+test("Studio : mode rap, syllabes jugées sur le rythme", async ({ page }) => {
+  test.setTimeout(120_000);
+  const errors = collectErrors(page);
+  await withSettings(page, { inputMode: "debug", autoSing: true });
+  await page.goto("/");
+  await page.getByRole("button", { name: /Studio/ }).click();
+
+  const notes = [57, 57, 55, 57, 59, 57].map((midi, i) => ({ midi, start: 1 + i * 0.5, dur: 0.35 }));
+  const wav = toWav(renderVoice(notes, 5, 44100), 44100);
+  await page.locator('input[type="file"]').first().setInputFiles({ name: "MC Test - Flow.wav", mimeType: "audio/wav", buffer: wav });
+  await page.getByLabel(/déjà une voix seule/).check();
+  await page.getByRole("radio", { name: /Rap/ }).click();
+  await expect(page.getByRole("radio", { name: /Rap/ })).toHaveAttribute("aria-checked", "true");
+  await page.locator("textarea").fill("yo ça va on fait tout");
+  await page.getByRole("button", { name: "Analyser le morceau" }).click();
+  await expect(page.getByRole("button", { name: /Lecture/ })).toBeVisible({ timeout: 60_000 });
+
+  const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: "Exporter UltraStar" }).click()]);
+  const txt = readFileSync(await download.path(), "utf8");
+  const lines = txt.split("\n").filter((l) => /^[:*F] /.test(l));
+  expect(lines.length).toBe(6);
+  expect(lines.every((l) => l.startsWith("F "))).toBe(true);
+  expect(txt).toMatch(/^F \d+ \d+ -?\d+  ça$/m);
+  expect(errors).toEqual([]);
+});
+
 test("Studio : dictée vocale au micro (simulé)", async ({ page }) => {
   test.setTimeout(90_000);
   const errors = collectErrors(page);

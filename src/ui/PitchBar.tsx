@@ -15,12 +15,13 @@ const RANGE = 6; // demi-tons de part et d'autre
 export function PitchBar() {
   const v = useFrameValue(() => ({
     target: live.targetMidi,
+    free: live.targetFree,
     sung: live.sungMidi,
     rest: live.inRest,
     phase: live.phase,
   }));
   const playing = v.phase === "playing" || v.phase === "countdown" || v.phase === "paused";
-  const cents = v.target !== null && v.sung !== null ? pitchClassDiffCents(v.sung, v.target) : null;
+  const cents = v.target !== null && v.sung !== null && !v.free ? pitchClassDiffCents(v.sung, v.target) : null;
   const grade = cents !== null ? gradeFromCents(cents) : null;
   const color = grade === "perfect" ? "#ffd24a" : grade === "good" ? "#4ade80" : grade === "ok" ? "#facc15" : "#f87171";
   const toPct = (semi: number) => 50 - (semi / RANGE) * 50;
@@ -64,8 +65,17 @@ export function PitchBar() {
         )}
       </div>
       <div className="flex w-16 flex-col items-start justify-center">
-        <div className={`text-3xl font-black ${v.rest ? "text-white/40" : "text-white"}`}>{v.target !== null ? noteName(v.target) : "–"}</div>
-        <div className="text-[10px] uppercase tracking-widest text-white/50">{v.rest ? "suivante" : "cible"}</div>
+        {v.free ? (
+          <>
+            <div className={`text-2xl font-black ${v.rest ? "text-cyan-100/40" : "text-cyan-200"}`}>FLOW</div>
+            <div className="text-[10px] uppercase tracking-widest text-white/50">{v.rest ? "suivante" : "rythme"}</div>
+          </>
+        ) : (
+          <>
+            <div className={`text-3xl font-black ${v.rest ? "text-white/40" : "text-white"}`}>{v.target !== null ? noteName(v.target) : "–"}</div>
+            <div className="text-[10px] uppercase tracking-widest text-white/50">{v.rest ? "suivante" : "cible"}</div>
+          </>
+        )}
         {cents !== null && !v.rest && (
           <div className="mt-1 font-mono text-xs" style={{ color }}>
             {cents > 0 ? "+" : ""}

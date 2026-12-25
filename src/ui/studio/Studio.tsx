@@ -52,7 +52,7 @@ interface Progress {
 
 /** Analyse un fichier (et éventuellement une piste voix) puis ouvre l'éditeur. */
 async function analyzeAndOpen(
-  p: { main: File | { name: string; bytes: ArrayBuffer }; vocals: File | null; mainIsVocals: boolean; lyrics: string; snap: boolean; title: string; artist: string; existing?: Song },
+  p: { main: File | { name: string; bytes: ArrayBuffer }; vocals: File | null; mainIsVocals: boolean; lyrics: string; snap: boolean; style?: "sung" | "rap"; title: string; artist: string; existing?: Song },
   onProgress: (pr: Progress) => void,
 ) {
   const mainBytes = p.main instanceof File ? await p.main.arrayBuffer() : p.main.bytes;
@@ -67,7 +67,7 @@ async function analyzeAndOpen(
     mix = main.channels;
     isolated = true;
   }
-  const result = await runTranscription({ voice, mix }, { isolated, lyrics: p.existing ? "" : p.lyrics, snap: p.snap }, (stage, x) => {
+  const result = await runTranscription({ voice, mix }, { isolated, lyrics: p.existing ? "" : p.lyrics, snap: p.snap, style: p.style ?? "sung" }, (stage, x) => {
     const s = STAGES[stage];
     onProgress({ label: s.label, p: s.from + (s.to - s.from) * x });
   });
@@ -115,6 +115,7 @@ function ImportPanel() {
   const [artist, setArtist] = useState("");
   const [lyrics, setLyrics] = useState("");
   const [snap, setSnap] = useState(true);
+  const [style, setStyle] = useState<"sung" | "rap">("sung");
   const [progress, setProgress] = useState<Progress | null>(null);
   const [error, setError] = useState<string | null>(null);
   const syllables = useMemo(() => parseLyrics(lyrics).length, [lyrics]);
@@ -133,7 +134,7 @@ function ImportPanel() {
     setError(null);
     setProgress({ label: "Lecture du fichier", p: 0 });
     try {
-      await analyzeAndOpen({ main, vocals, mainIsVocals, lyrics, snap, title, artist }, setProgress);
+      await analyzeAndOpen({ main, vocals, mainIsVocals, lyrics, snap, style, title, artist }, setProgress);
     } catch (e) {
       setError(`Analyse impossible : ${(e as Error).message || e}. Formats conseillés : MP3, WAV, OGG.`);
       setProgress(null);
@@ -180,6 +181,29 @@ function ImportPanel() {
               <div className="grid grid-cols-2 gap-3">
                 <TextField label="Titre" value={title} onChange={setTitle} />
                 <TextField label="Artiste" value={artist} onChange={setArtist} />
+              </div>
+              <div>
+                <div className="mb-1 text-sm font-semibold">Style du chant</div>
+                <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Style du chant">
+                  {(
+                    [
+                      ["sung", "🎤 Chant", "Notes jugées sur la justesse et le rythme"],
+                      ["rap", "🎙️ Rap", "Syllabes jugées sur le rythme (flow), pas sur la hauteur"],
+                    ] as const
+                  ).map(([id, name, hint]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      role="radio"
+                      aria-checked={style === id}
+                      onClick={() => setStyle(id)}
+                      className={`rounded-xl border px-3 py-2 text-left transition ${style === id ? "border-fuchsia-400 bg-fuchsia-500/15" : "border-white/15 bg-white/5 hover:bg-white/10"}`}
+                    >
+                      <div className="text-sm font-bold">{name}</div>
+                      <div className="text-[11px] leading-snug text-white/55">{hint}</div>
+                    </button>
+                  ))}
+                </div>
               </div>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={snap} onChange={(e) => setSnap(e.target.checked)} />
@@ -666,7 +690,7 @@ function Editor() {
               <select className="rounded-lg border border-white/10 bg-black/50 px-2 py-1" value={one.type ?? "normal"} onChange={(e) => st.updateNote(one.id, { type: e.target.value as StudioNote["type"] })}>
                 <option value="normal">Normale</option>
                 <option value="golden">En or (points x2)</option>
-                <option value="freestyle">Libre (non notée)</option>
+                <option value="freestyle">Libre / rap (rythme seulement)</option>
               </select>
               <label className="flex items-center gap-1">
                 <input type="checkbox" checked={!!one.newLine} onChange={() => st.toggleNewLine()} /> Nouvelle ligne

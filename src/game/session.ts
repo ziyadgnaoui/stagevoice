@@ -145,6 +145,7 @@ export class GameSession {
     const target = e.activeIdx >= 0 ? e.notes[e.activeIdx] : e.nextSingable(ts);
     this.recorder.push(ts, voice.midi, e.activeIdx >= 0 ? e.notes[e.activeIdx].midi : null);
     this.publishVoice(voice, target ? target.midi : null);
+    live.targetFree = target?.type === "freestyle";
     live.cents = e.liveCents;
     live.grade = e.liveGrade as Grade | null;
     live.inRest = e.inRest;

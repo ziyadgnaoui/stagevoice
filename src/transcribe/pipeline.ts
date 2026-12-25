@@ -3,6 +3,7 @@ import { alignLyrics, placeholderLyrics, type AlignStats, type LyricNote } from 
 import { resampleLinear } from "./dsp";
 import { extractMelody } from "./melody";
 import { cleanupNotes, estimateKey, estimateTuning, fixOctaves, quantizeNotes, segmentNotes, snapToScale, type KeyEstimate } from "./notes";
+import { segmentRap } from "./rap";
 import { ANALYSIS_SR, computeSpectrogram } from "./spectrum";
 import { parseLyrics } from "./syllables";
 import { estimateTempo } from "./tempo";
@@ -27,6 +28,11 @@ export interface TranscribeOptions {
   lyrics: string;
   /** Aimanter les notes sur la grille du tempo. */
   snap: boolean;
+  /**
+   * "rap" : découpage en syllabes d'après l'énergie de la voix, notes libres notées sur le
+   * rythme (la hauteur n'est qu'indicative). Par défaut : chant (hauteur + rythme).
+   */
+  style?: "sung" | "rap";
 }
 
 export type TranscribeStage = "spectre" | "melodie" | "tempo" | "notes" | "paroles";
@@ -90,11 +96,14 @@ export function transcribe(
 
   progress?.("notes", 0);
   const tuning = estimateTuning(track);
-  let notes = segmentNotes(track, tuning);
+  const rap = opts.style === "rap";
+  let notes = rap ? segmentRap(track, spec, tuning) : segmentNotes(track, tuning);
   fixOctaves(notes);
   const key = estimateKey(notes);
-  snapToScale(notes, key);
-  notes = cleanupNotes(notes);
+  if (!rap) {
+    snapToScale(notes, key);
+    notes = cleanupNotes(notes);
+  }
   if (ONSET_BIAS) for (const n of notes) n.start = Math.max(0, n.start + ONSET_BIAS);
   if (opts.snap && tempo.confidence > 0.12) quantizeNotes(notes, tempo.bpm, tempo.beatOffset, 4);
   progress?.("notes", 1);
@@ -108,6 +117,7 @@ export function transcribe(
     lyricNotes = r.notes;
     alignStats = r.stats;
   } else lyricNotes = placeholderLyrics(notes);
+  if (rap) for (const n of lyricNotes) n.type = "freestyle";
   progress?.("paroles", 1);
 
   let voicedCount = 0;
@@ -135,7 +145,7 @@ export function transcribe(
 function markGolden(notes: SongNote[], conf: number[]): void {
   const cands = notes
     .map((n, i) => ({ i, score: n.duration * conf[i] }))
-    .filter((c) => notes[c.i].duration >= 0.6 && conf[c.i] >= 0.6)
+    .filter((c) => notes[c.i].type === "normal" && notes[c.i].duration >= 0.6 && conf[c.i] >= 0.6)
     .sort((a, b) => b.score - a.score);
   const count = Math.round(notes.length * 0.06);
   for (const c of cands.slice(0, count)) notes[c.i].type = "golden";

@@ -27,7 +27,7 @@ function WhatsNew({ onStudio, onCalibrate }: { onStudio: () => void; onCalibrate
     setHidden(true);
   };
   const items: { icon: string; title: string; text: string; action?: () => void; cta?: string }[] = [
-    { icon: "✦", title: "Studio MP3 → partition", text: "Donne un morceau, le jeu écrit la partition (notes, tempo, paroles) et tu la retouches.", action: onStudio, cta: "Essayer" },
+    { icon: "✦", title: "Studio MP3 → partition", text: "Donne un morceau, le jeu écrit la partition (notes, tempo, paroles) et tu la retouches. Mode Rap inclus.", action: onStudio, cta: "Essayer" },
     { icon: "◉", title: "Profil vocal", text: "Radar de tes qualités, tessiture, type de voix et conseils après chaque chanson." },
     { icon: "▶", title: "Réécoute et carte de concert", text: "Réécoute ta prestation (musique + voix) et partage une image de ta scène et de ton score." },
     { icon: "⏱", title: "Test de latence", text: "8 clics pour caler ta voix pile sur la musique, même en Bluetooth.", action: onCalibrate, cta: "Régler" },

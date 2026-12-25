@@ -93,10 +93,17 @@ export function NoteHighway({ song, verdicts }: { song: Song; verdicts: Map<numb
         const verdict = verdicts.get(i);
         ctx.save();
         if (freestyle) {
-          ctx.setLineDash([5, 4]);
-          ctx.strokeStyle = "rgba(255,255,255,0.45)";
-          ctx.lineWidth = 1.5;
+          // Note libre / rap : jugée sur le rythme. Contour pointillé, remplissage cyan, verdict une fois passée.
           roundRect(ctx, x0, y - h / 2, Math.max(3, x1 - x0), h, h / 2);
+          if (passed) {
+            ctx.globalAlpha = 0.7;
+            ctx.fillStyle = verdict ? GRADE_COLOR[verdict] : "rgba(255,255,255,0.18)";
+          } else ctx.fillStyle = isNow ? "rgba(103,232,249,0.5)" : "rgba(103,232,249,0.16)";
+          ctx.fill();
+          ctx.globalAlpha = 1;
+          ctx.setLineDash([5, 4]);
+          ctx.strokeStyle = "rgba(165,243,252,0.85)";
+          ctx.lineWidth = 1.5;
           ctx.stroke();
           ctx.restore();
           continue;

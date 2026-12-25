@@ -237,3 +237,91 @@ export function noteScore(ref: RefNote[], est: { start: number; end: number; mid
   const recall = ref.length ? matched / ref.length : 0;
   return { precision, recall, f1: precision + recall ? (2 * precision * recall) / (precision + recall) : 0, onsetError: matched ? err / matched : 0 };
 }
+
+/**
+ * « Rappeur » de synthèse : syllabes courtes et enchaînées, hauteur de voix parlée qui glisse
+ * (intonation descendante), consonnes sourdes (bruit) en tête de la plupart des syllabes.
+ * `start` = début de la syllabe (consonne comprise), `midi` = hauteur moyenne indicative.
+ */
+export function renderRap(syllables: RefNote[], sr: number, duration: number, seed = 5): Float32Array {
+  const n = Math.ceil(duration * sr);
+  const out = new Float32Array(n);
+  const rand = rng(seed);
+  const phase = new Float64Array(40);
+  syllables.forEach((syl, idx) => {
+    const unvoiced = rand() > -0.2; // ~60 % de consonnes sourdes (t, k, s, ch…)
+    const cons = unvoiced ? 0.035 + (rand() + 1) * 0.012 : 0;
+    const i0 = Math.floor(syl.start * sr);
+    const iv = Math.floor((syl.start + cons) * sr);
+    const i1 = Math.min(n, Math.floor((syl.start + syl.duration) * sr));
+    const vowel = VOWELS[(idx * 3 + 1) % VOWELS.length];
+    const glide = 1 + (rand() + 1) * 0.8; // demi-tons perdus pendant la syllabe
+    for (let i = i0; i < iv && i < n; i++) out[i] += rand() * 0.12 * Math.sin((Math.PI * (i - i0)) / Math.max(1, iv - i0));
+    const len = Math.max(1, i1 - iv);
+    for (let i = iv; i < i1; i++) {
+      const x = (i - iv) / len;
+      const t = (i - iv) / sr;
+      const midi = syl.midi + glide * (0.5 - x) + 0.3 * Math.sin(2 * Math.PI * 3 * t);
+      const f0 = 440 * Math.pow(2, (midi - 69) / 12);
+      // Voyelle : attaque rapide, décroissance, creux en fin de syllabe.
+      const env = Math.min(1, t / 0.012) * Math.pow(Math.sin(Math.PI * Math.min(1, x * 0.85 + 0.15)), 0.6) * (1 - 0.5 * x);
+      let s = 0;
+      for (let h = 1; h < 40; h++) {
+        const fh = f0 * h;
+        if (fh > 7000) break;
+        phase[h] += (2 * Math.PI * fh) / sr;
+        if (phase[h] > 1e4) phase[h] -= 2 * Math.PI * Math.floor(phase[h] / (2 * Math.PI));
+        s += (Math.sin(phase[h]) * formantGain(fh, vowel)) / Math.pow(h, 0.7);
+      }
+      out[i] += s * 0.25 * env + rand() * 0.004;
+    }
+  });
+  let peak = 0;
+  for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(out[i]));
+  if (peak > 0) for (let i = 0; i < n; i++) out[i] *= 0.5 / peak;
+  return out;
+}
+
+/** Couplet de rap : phrases de 8 à 12 syllabes enchaînées, séparées par de courtes respirations. */
+export function rapVerse(seed = 11, phrases = 6, start = 1): RefNote[] {
+  const rand = rng(seed);
+  const out: RefNote[] = [];
+  let t = start;
+  for (let p = 0; p < phrases; p++) {
+    const count = 8 + Math.floor((rand() + 1) * 2.5);
+    const center = 50 + Math.round(rand() * 2);
+    for (let k = 0; k < count; k++) {
+      const duration = 0.14 + (rand() + 1) * 0.07;
+      out.push({ start: t, duration, midi: center + Math.round(rand() * 1.5) });
+      t += duration + Math.max(0, rand() * 0.03);
+    }
+    t += 0.45 + (rand() + 1) * 0.2;
+  }
+  return out;
+}
+
+/** F-mesure sur les seuls débuts de syllabes (±tol s, hauteur ignorée). */
+export function onsetScore(ref: { start: number }[], est: { start: number }[], tol = 0.08): NoteScore {
+  const used = new Set<number>();
+  let matched = 0;
+  let err = 0;
+  for (const r of ref) {
+    let best = -1;
+    let bestD = Infinity;
+    est.forEach((e, i) => {
+      const d = Math.abs(e.start - r.start);
+      if (!used.has(i) && d <= tol && d < bestD) {
+        best = i;
+        bestD = d;
+      }
+    });
+    if (best >= 0) {
+      used.add(best);
+      matched++;
+      err += bestD;
+    }
+  }
+  const precision = est.length ? matched / est.length : 0;
+  const recall = ref.length ? matched / ref.length : 0;
+  return { precision, recall, f1: precision + recall ? (2 * precision * recall) / (precision + recall) : 0, onsetError: matched ? err / matched : 0 };
+}

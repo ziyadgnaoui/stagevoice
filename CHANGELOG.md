@@ -9,6 +9,7 @@
 - **Réécoute de la prestation** : musique + voix enregistrées pendant la partie (latence compensée, effet studio), tête de lecture sur la courbe, saut à un passage d'un clic, téléchargement.
 - **Carte de concert** : une image à partager (photo de la scène 3D, score, rang, profil vocal, trophées), en un clic depuis les résultats.
 - **Test de latence automatique** dans la calibration (clics joués et réécoutés par le micro, ou tapés dans les mains au casque).
+- **Mode Rap** dans le Studio : la voix est découpée en syllabes d'après son énergie, et chaque syllabe est jugée sur le rythme (le *flow*) plutôt que sur la hauteur. 90 à 100 % des syllabes bien placées sur un rappeur de synthèse, contre 72 à 86 % en mode Chant. En jeu, « FLOW » remplace la note cible et les syllabes rap ont leur propre style sur la piste.
 - **Dictée vocale** dans le Studio : chanter par-dessus le morceau pour écrire les notes d'un passage.
 - **Le public chante avec vous** : chœur de foule synthétique sur les refrains quand la hype est haute.
 - **Progression et trophées** : comparaison avec la partie précédente (score, radar en pointillés, écart par axe), 15 trophées avec annonce à l'écran et vitrine dans le menu.
@@ -24,7 +25,7 @@
 
 ### Qualité
 
-- 77 tests unitaires (dont la précision de la transcription sur des chansons de synthèse) et 6 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
+- 82 tests unitaires (dont la précision de la transcription sur des chansons de synthèse) et 7 scénarios de bout en bout Playwright avec micro simulé, exécutés par la CI.
 
 ## 0.1.0 (19 décembre 2026)
 
